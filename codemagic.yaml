@@ -37,7 +37,12 @@ workflows:
           mkdir -p build/unsigned-ipa/Payload
           cp -R "$APP_PATH" build/unsigned-ipa/Payload/
           (cd build/unsigned-ipa && zip -qry ../LchCaManager-unsigned.ipa Payload)
+          (cd build && zip -qry LchCaManager-unsigned.zip LchCaManager-unsigned.ipa)
+          test -s build/LchCaManager-unsigned.ipa
+          test -s build/LchCaManager-unsigned.zip
+          unzip -t build/LchCaManager-unsigned.zip
     artifacts:
       - lichca/mobile/ios/build/LchCaManager-unsigned.ipa
+      - lichca/mobile/ios/build/LchCaManager-unsigned.zip
       - lichca/mobile/ios/build/LchCaManager.xcarchive
       - lichca/mobile/ios/build/DerivedData/Build/Products/Release-iphoneos/*.app
