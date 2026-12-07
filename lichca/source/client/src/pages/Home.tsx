@@ -1,0 +1,174 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowDownToLine, ArrowRight, CalendarDays, Check, ChevronDown, Cloud, FileSpreadsheet, KeyRound, LoaderCircle, LogOut, Search, Upload, Users } from "lucide-react";
+import MonthlyLunarCalendar from "@/components/MonthlyLunarCalendar";
+import { displayName } from "@/lib/roster-name";
+
+type Person = { eid: string; name: string; department: string; shifts: string[] };
+type UserRole = "employee" | "manager";
+type ScheduleState = { periodStart: string; roster: Person[]; role?: UserRole };
+const seedPeriod = "2026-11-21";
+const shifts = ["", "0600_9", "0830_9", "1400_9", "2200_9", "RDO", "PH", "AL", "BD", "TIL"];
+const shiftName: Record<string, string> = { "0600_9": "Ca sáng · 06:00–15:00", "0830_9": "Ca ngày · 08:30–17:30", "1400_9": "Ca chiều · 14:00–23:00", "2200_9": "Ca đêm · 22:00–07:00", RDO: "Nghỉ tuần", PH: "Ngày lễ", AL: "Phép năm", BD: "Nghỉ bù", TIL: "Nghỉ TIL", "": "Chưa xếp ca" };
+const shortName: Record<string, string> = { "0600_9": "06:00", "0830_9": "08:30", "1400_9": "14:00", "2200_9": "22:00", RDO: "Nghỉ", PH: "Lễ", AL: "Phép", BD: "Nghỉ bù", TIL: "TIL", "": "—" };
+const deptNames: Record<string, string> = { OFFICE: "Văn phòng", HVAC: "HVAC", Electrician: "Điện", Plumbing: "Cấp thoát nước", FLS: "PCCC", Kitchen: "Bếp", AV: "AV", ELV: "ELV", Building: "Tòa nhà", Other: "Khác" };
+const deptName = (v: string) => deptNames[v] ?? v;
+const toIso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const dayList = (start: string) => { const d = new Date(`${start}T12:00:00`); const end = new Date(d); end.setMonth(d.getMonth() + 1); end.setDate(20); const count = Math.round((end.getTime() - d.getTime()) / 86400000) + 1; return Array.from({ length: count }, (_, i) => { const x = new Date(d); x.setDate(d.getDate() + i); return x; }); };
+const fmtDay = (d: Date) => new Intl.DateTimeFormat("vi-VN", { weekday: "short" }).format(d).replace("Th ", "T");
+const fmtDate = (d: Date) => `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`;
+const periodLabel = (days: Date[]) => `${fmtDate(days[0])} – ${fmtDate(days[days.length - 1])}/${days[days.length - 1].getFullYear()}`;
+const cleanCode = (value: unknown) => String(value ?? "").trim().replace(/\.0$/, "");
+const shiftClass = (v: string) => `shift-${v.replace(/[^a-zA-Z0-9]/g, "").toLowerCase() || "empty"}`;
+
+export default function Home() {
+  const [roster, setRoster] = useState<Person[]>([]);
+  const [periodStart, setPeriodStart] = useState(seedPeriod);
+  const [readyRoster, setReadyRoster] = useState(false);
+  const initialToken = useRef(sessionStorage.getItem("ca-session-token") ?? "");
+  const [sessionToken, setSessionToken] = useState(initialToken.current);
+  const [authLoading, setAuthLoading] = useState(Boolean(initialToken.current));
+  const [signedIn, setSignedIn] = useState(() => sessionStorage.getItem("ca-lam-eid") ?? "");
+  const [role, setRole] = useState<UserRole>("employee");
+  const [loginCode, setLoginCode] = useState("");
+  const [managerCode, setManagerCode] = useState("");
+  const [managerMode, setManagerMode] = useState(false);
+  const [loginError, setLoginError] = useState("");
+  const [loginLoading, setLoginLoading] = useState(false);
+  const [view, setView] = useState<"schedule" | "manage">("schedule");
+  const [selectedDate, setSelectedDate] = useState(() => toIso(new Date()));
+  const [department, setDepartment] = useState("Tất cả bộ phận");
+  const [shiftFilter, setShiftFilter] = useState("Tất cả ca");
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState("Đang tải lịch…");
+  const [isSaving, setIsSaving] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const [editVersion, setEditVersion] = useState(0);
+  const editRevision = useRef(0);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const days = useMemo(() => dayList(periodStart), [periodStart]);
+  const employee = roster.find(p => p.eid === signedIn);
+  const dateIndex = Math.max(0, days.findIndex(d => toIso(d) === selectedDate));
+  const activeDate = days[dateIndex] ?? days[0];
+  const departments = useMemo(() => [...new Set(roster.map(p => p.department))], [roster]);
+
+  useEffect(() => {
+    const token = initialToken.current;
+    if (!token) return;
+    let active = true;
+    fetch("/api/schedule", { headers: { Authorization: `Bearer ${token}` } }).then(async r => { if (!r.ok) throw new Error("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại."); return r.json(); }).then((data: ScheduleState) => {
+      if (!active) return;
+      setRoster(data.roster); setPeriodStart(data.periodStart || seedPeriod); setRole(data.role === "manager" ? "manager" : "employee"); setDirty(false); editRevision.current = 0; setEditVersion(0); setReadyRoster(true); setStatus("Đã đồng bộ"); setAuthLoading(false);
+    }).catch(() => {
+      if (!active) return;
+      sessionStorage.removeItem("ca-session-token"); sessionStorage.removeItem("ca-lam-eid"); setSessionToken(""); setSignedIn(""); setRole("employee"); setLoginError("Phiên đăng nhập đã hết hạn. Vui lòng nhập lại mã nhân viên."); setAuthLoading(false);
+    });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!readyRoster || !sessionToken || role !== "manager" || !dirty || !roster.length) return;
+    const saveVersion = editVersion;
+    setIsSaving(true);
+    const timer = window.setTimeout(() => {
+      const data = { periodStart, roster };
+      fetch("/api/schedule", { method: "PUT", headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` }, body: JSON.stringify(data) })
+        .then(r => { if (!r.ok) throw new Error("not saved"); setStatus("Đã lưu và đồng bộ"); if (editRevision.current === saveVersion) setDirty(false); })
+        .catch(() => setStatus("Chưa đồng bộ · giữ thay đổi trên màn hình này"))
+        .finally(() => setIsSaving(false));
+    }, 500);
+    return () => window.clearTimeout(timer);
+  }, [readyRoster, sessionToken, role, dirty, editVersion, periodStart, roster]);
+
+  useEffect(() => { if (!days.some(d => toIso(d) === selectedDate) && days.length) setSelectedDate(toIso(days[0])); }, [days, selectedDate]);
+  useEffect(() => { if (role !== "manager" && view === "manage") setView("schedule"); }, [role, view]);
+  useEffect(() => { if (signedIn && readyRoster && !roster.some(p => p.eid === signedIn)) { setSignedIn(""); setSessionToken(""); setRole("employee"); setReadyRoster(false); sessionStorage.removeItem("ca-session-token"); sessionStorage.removeItem("ca-lam-eid"); } }, [roster, signedIn, readyRoster]);
+
+  const markDirty = () => { editRevision.current += 1; setEditVersion(editRevision.current); setDirty(true); };
+  const changePeriod = (value: string) => { const start = new Date(`${value}T12:00:00`); if (!value || Number.isNaN(start.getTime()) || start.getDate() !== 21) { window.alert("Ngày bắt đầu kỳ phải là ngày 21."); return; } const nextDays = dayList(value); if (!window.confirm(`Chuyển sang kỳ ${periodLabel(nextDays)}? Số ngày thay đổi từ ${days.length} thành ${nextDays.length}; các ô thừa sẽ được cắt hoặc để trống.`)) return; setPeriodStart(value); setRoster(current => current.map(p => ({ ...p, shifts: Array.from({ length: nextDays.length }, (_, i) => p.shifts[i] || "") }))); setSelectedDate(value); markDirty(); };
+  const updateShift = (eid: string, index: number, value: string) => { setRoster(current => current.map(p => p.eid === eid ? { ...p, shifts: p.shifts.map((s, i) => i === index ? value : s) } : p)); markDirty(); };
+  const matching = roster.filter(p => (department === "Tất cả bộ phận" || p.department === department) && (shiftFilter === "Tất cả ca" || p.shifts[dateIndex] === shiftFilter) && (!search || `${displayName(p.name)} ${p.eid}`.toLowerCase().includes(search.toLowerCase())));
+  const onDuty = roster.filter(p => /^\d{4}_9$/.test(p.shifts[dateIndex] || ""));
+  const userShift = employee?.shifts[dateIndex] ?? "";
+  const countOf = (code: string) => roster.filter(p => p.shifts[dateIndex] === code).length;
+
+  const login = async (e: React.FormEvent) => {
+    e.preventDefault(); if (loginLoading) return; setLoginError(""); setLoginLoading(true);
+    try {
+      const response = await fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ employeeCode: cleanCode(loginCode), managerCode: managerMode ? managerCode : "" }) });
+      const result = await response.json();
+      if (!response.ok) {
+        const message = result.error === "invalid_employee_code" ? "Mã nhân viên không có trong kỳ lịch đang mở." : result.error === "invalid_manager_code" ? "Mã quản trị không đúng." : result.error === "manager_code_not_configured" ? "Quyền quản lý chưa được cấu hình. Vui lòng liên hệ quản trị viên." : "Chưa thể đăng nhập. Vui lòng thử lại.";
+        throw new Error(message);
+      }
+      const data = result.schedule as ScheduleState;
+      sessionStorage.setItem("ca-session-token", result.token); sessionStorage.setItem("ca-lam-eid", cleanCode(loginCode));
+      setSessionToken(result.token); setSignedIn(cleanCode(loginCode)); setRole(result.role === "manager" ? "manager" : "employee"); setManagerCode(""); setDirty(false); editRevision.current = 0; setEditVersion(0); setRoster(data.roster); setPeriodStart(data.periodStart || seedPeriod); setReadyRoster(true); setStatus("Đã đồng bộ lịch");
+    } catch (error) { setLoginError(error instanceof Error ? error.message : "Không thể kết nối máy chủ."); }
+    finally { setLoginLoading(false); }
+  };
+  const logout = () => { sessionStorage.removeItem("ca-session-token"); sessionStorage.removeItem("ca-lam-eid"); setSessionToken(""); setSignedIn(""); setRole("employee"); setManagerCode(""); setManagerMode(false); setDirty(false); setRoster([]); setReadyRoster(false); setView("schedule"); };
+
+  const downloadWorkbook = async () => {
+    const XLSX = await import("xlsx");
+    const header = ["Mã nhân viên", "Họ và tên", "Bộ phận", ...days.map(fmtDate)];
+    const rows = roster.map(p => [p.eid, displayName(p.name), deptName(p.department), ...days.map((_, i) => p.shifts[i] || "")]);
+    const ws = XLSX.utils.aoa_to_sheet([header, ...rows]); ws["!cols"] = [{ wch: 16 }, { wch: 26 }, { wch: 20 }, ...days.map(() => ({ wch: 12 }))]; ws["!freeze"] = { xSplit: 3, ySplit: 1 };
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "LichCa"); XLSX.writeFile(wb, `Lich-ca-${periodStart}.xlsx`); setStatus("Đã tải workbook Excel");
+  };
+  const importWorkbook = async (file?: File) => {
+    if (!file) return;
+    try {
+      const XLSX = await import("xlsx");
+      const wb = XLSX.read(await file.arrayBuffer(), { type: "array" }); const ws = wb.Sheets[wb.SheetNames[0]];
+      const data = XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1, defval: "" });
+      if (data.length < 2 || data[0].length < days.length + 3) throw new Error(`Bảng cần có 3 cột thông tin và ${days.length} cột ngày của kỳ đã chọn.`);
+      const imported: Person[] = data.slice(1).filter(row => cleanCode(row[0]) && cleanCode(row[1])).map(row => {
+        const dep = cleanCode(row[2]); const canonical = Object.entries(deptNames).find(([, label]) => label.toLowerCase() === dep.toLowerCase())?.[0] ?? dep;
+        return { eid: cleanCode(row[0]), name: cleanCode(row[1]), department: canonical || "Other", shifts: Array.from({ length: days.length }, (_, i) => { const v = cleanCode(row[i + 3]); return shifts.includes(v) ? v : ""; }) };
+      });
+      if (!imported.length) throw new Error("Không tìm thấy dòng nhân viên hợp lệ.");
+      if (!imported.some(p => p.eid === signedIn)) throw new Error("Workbook cần giữ lại dòng mã nhân viên đang đăng nhập để duy trì phiên quản lý.");
+      if (!window.confirm(`Thay lịch hiện tại bằng ${imported.length} nhân viên trong workbook?`)) return;
+      setRoster(imported); setView("manage"); setStatus(`Đã nhập ${imported.length} nhân viên · đang đồng bộ`); markDirty();
+    } catch (err) { window.alert(err instanceof Error ? err.message : "Không đọc được workbook Excel."); }
+    finally { if (fileRef.current) fileRef.current.value = ""; }
+  };
+
+  if (authLoading) return <div className="auth-loading"><div className="auth-loading-card"><div className="brand-mark"><CalendarDays size={24} /></div><LoaderCircle className="loading-spinner auth-spinner" size={22} /><p>Đang xác thực phiên làm việc…</p><span>Lịch ca của bạn sẽ sẵn sàng ngay sau đây</span><div className="loading-skeleton"><i /><i /><i /></div></div></div>;
+  if (!employee) return <main className="login-shell">
+    <section className="login-card">
+      <div className="brand-mark"><CalendarDays size={24} strokeWidth={2.4} /></div>
+      <p className="eyebrow">CỔNG THÔNG TIN NHÂN VIÊN</p>
+      <h1>Lịch ca,<br /><span>rõ ràng mỗi ngày.</span></h1>
+      <p className="login-copy">Đăng nhập bằng mã nhân viên để xem ca của bạn và lịch trong kỳ.</p>
+      <form onSubmit={login}><label htmlFor="employee-code">Mã nhân viên</label><div className="input-wrap"><Users size={18} /><input id="employee-code" required disabled={loginLoading} value={loginCode} onChange={e => setLoginCode(e.target.value)} inputMode="numeric" autoComplete="username" placeholder="Nhập mã nhân viên của bạn" /></div>{managerMode && <><label className="manager-code-label" htmlFor="manager-code">Mã quản trị</label><div className="input-wrap"><KeyRound size={18} /><input id="manager-code" type="password" required disabled={loginLoading} value={managerCode} onChange={e => setManagerCode(e.target.value)} autoComplete="current-password" placeholder="Mã riêng dành cho quản lý" /></div><p className="manager-login-hint">Dùng cùng mã nhân viên; mã quản trị không thay thế mã đăng nhập.</p></>}{loginError && <p className="form-error">{loginError}</p>}<button className="primary-button full-button" type="submit" disabled={loginLoading} aria-busy={loginLoading}>{loginLoading ? <><LoaderCircle className="loading-spinner" size={16} /> Đang xác thực…</> : <>{managerMode ? "Đăng nhập quản lý" : "Vào xem lịch"}<ArrowRight size={17} /></>}</button></form>
+      <button type="button" className="manager-mode-toggle" aria-pressed={managerMode} disabled={loginLoading} onClick={() => { setManagerMode(value => !value); setManagerCode(""); setLoginError(""); }}><KeyRound size={14} />{managerMode ? "Quay lại đăng nhập nhân viên" : "Đăng nhập với quyền quản lý"}</button>
+      <div className="login-period"><span className="status-dot" /> Kỳ đang mở <b>{periodLabel(days)}</b><small>Chu kỳ 21 tháng này – 20 tháng sau</small></div>
+      <p className="login-note">Mã nhân viên là mã truy cập đơn giản, không thay thế mật khẩu hoặc OTP.</p>
+    </section>
+    <div className="login-aside"><div className="aside-kicker">SHIFT ROSTER · 76 NHÂN VIÊN</div><div className="aside-graphic"><div className="graphic-orbit orbit-one" /><div className="graphic-orbit orbit-two" /><div className="graphic-core"><CalendarDays size={45} /></div><span className="graphic-pill pill-a">06:00</span><span className="graphic-pill pill-b">08:30</span><span className="graphic-pill pill-c">14:00</span><span className="graphic-pill pill-d">22:00</span></div><p>Một nơi để xem nhanh<br />ai đang làm ca nào.</p></div>
+  </main>;
+
+  return <div className="app-shell">
+    <header className="topbar"><div className="top-brand"><div className="brand-mark small"><CalendarDays size={19} /></div><div><strong>Ca làm</strong><span>ĐIỀU PHỐI LỊCH NHÂN SỰ</span></div></div><div className="top-actions"><span className={`sync-indicator ${isSaving ? "saving" : ""}`}><span className="status-dot" />{status}</span><div className="user-badge"><span className="avatar">{displayName(employee.name).slice(0, 1)}</span><div><b>{displayName(employee.name)}</b><small>{employee.eid} · {role === "manager" ? "QUẢN LÝ" : "NHÂN VIÊN"}</small></div></div><button className="icon-button" aria-label="Đăng xuất" title="Đăng xuất" onClick={logout}><LogOut size={17} /></button></div></header>
+    <div className="main-layout">
+      <aside className="side-nav"><p className="nav-label">KHÔNG GIAN LÀM VIỆC</p><button className={`nav-item ${view === "schedule" ? "active" : ""}`} onClick={() => setView("schedule")}><CalendarDays size={18} />Lịch tháng</button>{role === "manager" && <button className={`nav-item ${view === "manage" ? "active" : ""}`} onClick={() => setView("manage")}><FileSpreadsheet size={18} />Quản lý & Excel<span className="nav-count">{roster.length}</span></button>}<div className="nav-footer"><div className="period-mini"><span>KỲ LỊCH HIỆN TẠI</span><b>{periodLabel(days)}</b><small>{days.length} ngày · 21 → 20</small></div><div className="private-note"><Cloud size={15} /> Dữ liệu được lưu tự động</div></div></aside>
+      <main className="content">
+        <div className="page-heading"><div><div className="breadcrumbs">BẢNG ĐIỀU PHỐI <span>/</span> {view === "schedule" ? "LỊCH CA" : "QUẢN LÝ LỊCH"}</div><h1>{view === "schedule" ? "Lịch ca làm việc" : "Quản lý lịch ca"}</h1><p>{view === "schedule" ? "Chọn một ngày để xem ca của bạn và đồng đội." : "Chỉnh từng ô ca, hoặc nhập/xuất lịch bằng Excel."}</p></div><div className="period-selector"><span className="calendar-icon"><CalendarDays size={16} /></span><div><small>KỲ LỊCH</small><b>{periodLabel(days)}</b></div><ChevronDown size={16} /></div></div>
+        {view === "schedule" || role !== "manager" ? <>
+          <MonthlyLunarCalendar days={days} shifts={employee.shifts} selectedDate={selectedDate} onSelectDate={setSelectedDate} />
+          <div className="selected-day-row"><div><span className="selected-date-dot" />{activeDate.toLocaleDateString("vi-VN", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</div><span className="today-tag">KỲ {periodLabel(days)}</span></div>
+          <section className="summary-grid"><div className="summary-card personal"><div className="summary-label">CA CỦA BẠN · {fmtDate(activeDate)}</div><div className="personal-row"><div><h2>{shortName[userShift] ?? userShift}</h2><p>{shiftName[userShift] ?? "Chưa xếp ca"}</p></div><span className={`shift-badge ${shiftClass(userShift)}`}>{userShift ? (userShift.endsWith("_9") ? "ĐI LÀM" : userShift === "RDO" ? "NGHỈ" : "TRẠNG THÁI") : "CHƯA XẾP"}</span></div><div className="personal-footer">{displayName(employee.name)}<span>{deptName(employee.department)}</span></div></div><div className="summary-card team"><div className="summary-label">NHÂN SỰ TRONG NGÀY</div><div className="stat-number">{onDuty.length}<small> người đi ca</small></div><div className="team-bars"><span><i className="bar-day" />{countOf("0830_9")} ca ngày</span><span><i className="bar-shift" />{countOf("0600_9") + countOf("1400_9")} ca kíp</span><span><i className="bar-night" />{countOf("2200_9")} ca đêm</span></div></div></section>
+          <section className="roster-card"><div className="section-head"><div><h2>Ai đang làm ngày này?</h2><p>Danh sách người đi ca theo bộ phận</p></div><div className="filter-group"><label className="search-field"><Search size={16} /><input placeholder="Tìm nhân viên…" value={search} onChange={e => setSearch(e.target.value)} /></label><select value={department} onChange={e => setDepartment(e.target.value)}><option>Tất cả bộ phận</option>{departments.map(d => <option key={d} value={d}>{deptName(d)}</option>)}</select><select value={shiftFilter} onChange={e => setShiftFilter(e.target.value)}><option>Tất cả ca</option>{shifts.filter(s => /^\d{4}_9$/.test(s)).map(s => <option key={s} value={s}>{shiftName[s]}</option>)}</select></div></div><div className="shift-legend">{["0600_9", "0830_9", "1400_9", "2200_9"].map(s => <span key={s}><i className={shiftClass(s)} />{shiftName[s]}</span>)}</div><div className="people-list">{matching.filter(p => /^\d{4}_9$/.test(p.shifts[dateIndex] || "")).map(p => <div className={`person-row ${p.eid === employee.eid ? "is-self" : ""}`} key={p.eid}><span className="person-avatar">{displayName(p.name).slice(0, 1)}</span><div className="person-name"><b>{displayName(p.name)}{p.eid === employee.eid && <em>BẠN</em>}</b><small>{p.eid} · {deptName(p.department)}</small></div><span className={`person-shift ${shiftClass(p.shifts[dateIndex])}`}>{shortName[p.shifts[dateIndex]]}</span><span className="person-time">{shiftName[p.shifts[dateIndex]]}</span></div>)}{matching.filter(p => /^\d{4}_9$/.test(p.shifts[dateIndex] || "")).length === 0 && <div className="empty-state"><CalendarDays size={24} /><b>Không tìm thấy nhân viên phù hợp</b><span>Thử bỏ bộ lọc hoặc chọn ngày khác.</span></div>}</div><div className="roster-footer">Hiển thị người đi làm · nghỉ/phép không nằm trong danh sách này <span>{matching.filter(p => /^\d{4}_9$/.test(p.shifts[dateIndex] || "")).length} kết quả</span></div></section>
+        </> : <>
+          <section className="excel-toolbar"><div className="excel-intro"><div className="excel-symbol"><FileSpreadsheet size={21} /></div><div><b>Workbook lịch ca</b><span>{roster.length} nhân viên · {days.length} ngày · lưu tự động lên máy chủ</span></div></div><div className="excel-actions"><input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" hidden onChange={e => void importWorkbook(e.target.files?.[0])} /><button className="secondary-button" onClick={() => fileRef.current?.click()}><Upload size={16} />Nhập Excel</button><button className="primary-button" onClick={downloadWorkbook}><ArrowDownToLine size={16} />Xuất Excel</button></div></section>
+          <div className="excel-help"><span className="info-dot">i</span><span>Nhập workbook có 3 cột đầu <b>Mã nhân viên · Họ và tên · Bộ phận</b>, tiếp theo là ngày trong kỳ đã chọn. Mã ca: 0600_9, 0830_9, 1400_9, 2200_9, RDO, PH, AL, BD, TIL.</span><button onClick={downloadWorkbook}>Tải mẫu Excel</button></div>
+          <div className="source-warning"><b>Rà soát dữ liệu nguồn trước khi vận hành</b><span>Lịch trích từ PDF vẫn còn sai khác ở tổng ca 08:30; vui lòng đối chiếu và nhập workbook đã xác nhận trước khi dùng làm lịch chính thức.</span></div>
+          <div className="manage-controls"><label className="search-field"><Search size={16} /><input placeholder="Tìm tên hoặc mã nhân viên…" value={search} onChange={e => setSearch(e.target.value)} /></label><select value={department} onChange={e => setDepartment(e.target.value)}><option>Tất cả bộ phận</option>{departments.map(d => <option key={d} value={d}>{deptName(d)}</option>)}</select><label className="period-edit">Bắt đầu kỳ<input aria-label="Ngày bắt đầu kỳ" type="date" value={periodStart} onChange={e => changePeriod(e.target.value)} /></label><span className="edit-hint"><Check size={15} /> Chỉnh ô ca trực tiếp · tự lưu</span></div>
+          <section className="sheet-wrap"><table className="schedule-sheet"><thead><tr><th className="sticky-col sticky-one">Mã NV</th><th className="sticky-col sticky-two">Họ và tên</th><th className="sticky-col sticky-three">Bộ phận</th>{days.map((d, i) => <th key={toIso(d)} className={d.getDay() === 0 || d.getDay() === 6 ? "weekend-head" : ""}><span>{fmtDay(d)}</span><b>{d.getDate()}</b>{i === 0 || d.getDate() === 1 ? <small>{d.toLocaleDateString("vi-VN", { month: "short" })}</small> : null}</th>)}</tr></thead><tbody>{roster.filter(p => (department === "Tất cả bộ phận" || p.department === department) && (!search || `${displayName(p.name)} ${p.eid}`.toLowerCase().includes(search.toLowerCase()))).map(p => <tr key={p.eid}><td className="sticky-col sticky-one code-cell">{p.eid}</td><td className="sticky-col sticky-two name-cell">{displayName(p.name)}</td><td className="sticky-col sticky-three dept-cell">{deptName(p.department)}</td>{days.map((d, i) => <td key={toIso(d)} className={d.getDay() === 0 || d.getDay() === 6 ? "weekend-cell" : ""}><select aria-label={`${displayName(p.name)} ${fmtDate(d)}`} className={`sheet-select ${shiftClass(p.shifts[i] || "")}`} value={p.shifts[i] || ""} onChange={e => updateShift(p.eid, i, e.target.value)}>{shifts.map(s => <option key={s || "empty"} value={s}>{shortName[s] ?? s}</option>)}</select></td>)}</tr>)}</tbody></table></section><div className="sheet-foot"><span>{roster.length} nhân viên · cuộn ngang để xem đủ kỳ</span><span>{isSaving ? "Đang lưu…" : status}</span></div>
+        </>}
+        <footer className="page-footer"><span>CA LÀM <b>·</b> Chu kỳ 21 → 20</span><span><span className="footer-status" />{status}</span></footer>
+      </main>
+    </div>
+  </div>;
+}
