@@ -29,7 +29,7 @@ The app checks the period dates, duplicate IDs, employee ID membership in the cu
 
 ## Codemagic iOS build
 
-The repository-root `codemagic.yaml` contains workflow `lichca-manager-ios`. In Codemagic, connect repository `729719/729719.github.io` and select this workflow. The workflow runs Expo prebuild on macOS, archives the iOS app without signing, and packages an **unsigned** `LichCaManager-unsigned.ipa` artifact for ESign. It also preserves the `.app` and `.xcarchive` artifacts. No signing credential values are committed.
+The repository-root `codemagic.yaml` contains workflow `lichca-manager-ios`. In Codemagic, connect repository `729719/729719.github.io` and select this workflow. The workflow runs Expo prebuild and CocoaPods on macOS, archives the iOS app without signing, and packages an **unsigned** `LchCaManager-unsigned.ipa` artifact for ESign. It also preserves the `.app` and `.xcarchive` artifacts. No signing credential values are committed.
 
 Download the IPA artifact from the completed Codemagic build and import it into your ESign signing flow. An unsigned IPA is not installable until ESign signs it with a valid certificate/provisioning profile and any required device registration. If instead you want Codemagic to produce a directly installable IPA, configure your Apple Developer Team, distribution certificate/private key and matching provisioning profile for bundle ID `com.lichca.manager` in Codemagic, then enable signing/export there. This project has not been signed or submitted.
 

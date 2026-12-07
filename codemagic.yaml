@@ -16,27 +16,28 @@ workflows:
         script: |
           cd lichca/mobile
           npx expo prebuild --platform ios --clean
+          npx pod-install ios
       - name: Build unsigned archive
         script: |
           cd lichca/mobile/ios
-          xcodebuild -workspace LichCaManager.xcworkspace \
-            -scheme LichCaManager \
+          xcodebuild -workspace LchCaManager.xcworkspace \
+            -scheme LchCaManager \
             -configuration Release \
             -sdk iphoneos \
             -derivedDataPath build/DerivedData \
-            -archivePath build/LichCaManager.xcarchive \
+            -archivePath build/LchCaManager.xcarchive \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             archive
       - name: Package unsigned IPA for ESign
         script: |
           cd lichca/mobile/ios
-          APP_PATH="build/LichCaManager.xcarchive/Products/Applications/LichCaManager.app"
+          APP_PATH="build/LchCaManager.xcarchive/Products/Applications/LchCaManager.app"
           test -d "$APP_PATH"
           mkdir -p build/unsigned-ipa/Payload
           cp -R "$APP_PATH" build/unsigned-ipa/Payload/
-          (cd build/unsigned-ipa && zip -qry ../LichCaManager-unsigned.ipa Payload)
+          (cd build/unsigned-ipa && zip -qry ../LchCaManager-unsigned.ipa Payload)
     artifacts:
-      - lichca/mobile/ios/build/LichCaManager-unsigned.ipa
-      - lichca/mobile/ios/build/LichCaManager.xcarchive
+      - lichca/mobile/ios/build/LchCaManager-unsigned.ipa
+      - lichca/mobile/ios/build/LchCaManager.xcarchive
       - lichca/mobile/ios/build/DerivedData/Build/Products/Release-iphoneos/*.app
