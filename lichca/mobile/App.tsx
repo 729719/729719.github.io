@@ -1,5 +1,5 @@
-import React, { Component, useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Image, KeyboardAvoidingView, Modal, Platform, Pressable, SafeAreaView, ScrollView, StatusBar, StyleSheet, Text, TextInput, View } from 'react-native';
+import React, { Component, PropsWithChildren, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, Animated, Easing, FlatList, Image, KeyboardAvoidingView, Modal, Platform, Pressable, SafeAreaView, ScrollView, StatusBar, StyleSheet, Text, TextInput, View } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
@@ -11,71 +11,348 @@ const API = 'https://lichca-api.phaivan6593.workers.dev';
 const TOKEN_KEY = 'lichca-manager-token';
 const CODES = ['', '0600_9', '0830_9', '1400_9', '2200_9', 'RDO', 'PH', 'AL', 'BD', 'TIL'];
 type Employee = { eid: string; name: string; department: string; shifts: string[] };
-type Schedule = { periodStart: string; roster: Employee[]; role: string };
+type Schedule = { periodStart: string; roster: Employee[]; role: 'manager' };
 type ImportPreview = { periodStart: string; roster: Employee[]; errors: string[]; warnings: string[] };
 type ApiSchedule = { periodStart?: unknown; roster?: unknown; role?: unknown };
+
 const pad = (n: number) => String(n).padStart(2, '0');
-const parsePeriod = (s: string) => { const m = /^(\d{4})-(\d{2})-21$/.exec(s); if (!m) return null; const y = +m[1], mo = +m[2]; if (mo < 1 || mo > 12) return null; return { y, mo }; };
-const dateHeaders = (period: string) => { const p = parsePeriod(period); if (!p) return []; const start = new Date(p.y, p.mo - 1, 21); const end = new Date(p.y, p.mo, 20); const out: string[] = []; for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) out.push(`${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`); return out; };
-const nextPeriod = (period: string) => { const p = parsePeriod(period); if (!p) return `${new Date().getFullYear()}-${pad(new Date().getMonth() + 1)}-21`; const d = new Date(p.y, p.mo, 21); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-21`; };
-const prettyPeriod = (s: string) => { const p = parsePeriod(s); return p ? `21/${pad(p.mo)} – 20/${pad(p.mo === 12 ? 1 : p.mo + 1)}${p.mo === 12 ? `/${p.y + 1}` : `/${p.y}`}` : s; };
-const req = async (path: string, token?: string, init: RequestInit = {}) => { const res = await fetch(`${API}${path}`, { ...init, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...init.headers } }); const data = await res.json().catch(() => ({})); if (!res.ok) throw new Error(data.error || data.message || `Lỗi máy chủ (${res.status})`); return data; };
-const blankRoster = (roster: Employee[], period: string) => roster.map(e => ({ ...e, shifts: Array(dateHeaders(period).length).fill('') }));
-const shiftColor = (code: string) => code === 'AL' || code === 'PH' ? '#e7f3ec' : code === 'RDO' ? '#f1edfb' : code === 'BD' || code === 'TIL' ? '#fff2dc' : code ? '#edf3fa' : '#f5f5f5';
+const parsePeriod = (value: string) => {
+  const match = /^(\d{4})-(\d{2})-21$/.exec(value);
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  return month >= 1 && month <= 12 ? { year, month } : null;
+};
+const dateHeaders = (period: string) => {
+  const parsed = parsePeriod(period);
+  if (!parsed) return [];
+  const cursor = new Date(parsed.year, parsed.month - 1, 21);
+  const end = new Date(parsed.year, parsed.month, 20);
+  const dates: string[] = [];
+  while (cursor <= end) {
+    dates.push(`${cursor.getFullYear()}-${pad(cursor.getMonth() + 1)}-${pad(cursor.getDate())}`);
+    cursor.setDate(cursor.getDate() + 1);
+  }
+  return dates;
+};
+const nextPeriod = (period: string) => {
+  const parsed = parsePeriod(period);
+  if (!parsed) {
+    const now = new Date();
+    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-21`;
+  }
+  const next = new Date(parsed.year, parsed.month, 21);
+  return `${next.getFullYear()}-${pad(next.getMonth() + 1)}-21`;
+};
+const prettyPeriod = (period: string) => {
+  const parsed = parsePeriod(period);
+  if (!parsed) return period || 'Chưa có kỳ';
+  const nextMonth = parsed.month === 12 ? 1 : parsed.month + 1;
+  const nextYear = parsed.month === 12 ? `/${parsed.year + 1}` : `/${parsed.year}`;
+  return `21/${pad(parsed.month)} – 20/${pad(nextMonth)}${nextYear}`;
+};
+const errorText = (error: unknown, fallback: string) => error instanceof Error && error.message ? error.message : fallback;
+const apiErrorText: Record<string, string> = {
+  unauthorized: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
+  invalid_employee_code: 'Mã nhân viên không đúng.',
+  invalid_manager_code: 'Mã quản lý không đúng.',
+  manager_required: 'Tài khoản không có quyền quản lý.',
+  schedule_not_configured: 'Máy chủ chưa cấu hình lịch làm việc.',
+  internal_error: 'Máy chủ đang gặp lỗi. Vui lòng thử lại sau.',
+  too_many_attempts: 'Bạn đã thử quá nhiều lần. Vui lòng đợi rồi thử lại.',
+};
+
+const req = async (path: string, token?: string, init: RequestInit = {}) => {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 20_000);
+  try {
+    const response = await fetch(`${API}${path}`, {
+      ...init,
+      signal: controller.signal,
+      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...init.headers },
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const serverError = typeof data?.error === 'string' ? data.error : '';
+      throw new Error(apiErrorText[serverError] || data?.message || serverError || `Máy chủ trả về lỗi ${response.status}.`);
+    }
+    return data;
+  } catch (error) {
+    if (error instanceof Error && error.name === 'AbortError') throw new Error('Kết nối quá lâu. Hãy kiểm tra mạng rồi thử lại.');
+    if (error instanceof TypeError) throw new Error('Không thể kết nối máy chủ. Hãy kiểm tra Wi‑Fi hoặc 4G.');
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
+};
+
 const normalizeSchedule = (value: ApiSchedule): Schedule => {
   if (value?.role !== 'manager' || typeof value.periodStart !== 'string' || !parsePeriod(value.periodStart) || !Array.isArray(value.roster)) {
     throw new Error('Dữ liệu lịch từ máy chủ không hợp lệ. Vui lòng đăng nhập lại hoặc liên hệ quản trị viên.');
   }
+  const days = dateHeaders(value.periodStart).length;
   const roster = value.roster.map((raw, index) => {
     const person = raw as Partial<Employee> | null;
     if (!person || typeof person.eid !== 'string' || typeof person.name !== 'string') {
       throw new Error(`Dữ liệu nhân viên thứ ${index + 1} không hợp lệ.`);
     }
+    const rawShifts = Array.isArray(person.shifts) ? person.shifts : [];
     return {
       eid: person.eid.trim(),
       name: person.name.trim(),
       department: typeof person.department === 'string' ? person.department.trim() : '',
-      shifts: Array.isArray(person.shifts) ? person.shifts.map(shift => typeof shift === 'string' && CODES.includes(shift) ? shift : '') : [],
+      shifts: Array.from({ length: days }, (_, day) => {
+        const code = rawShifts[day];
+        return typeof code === 'string' && CODES.includes(code) ? code : '';
+      }),
     };
   });
+  const ids = new Set<string>();
+  for (const person of roster) {
+    if (!person.eid || !person.name || ids.has(person.eid)) throw new Error('Danh sách nhân viên từ máy chủ có mã trùng hoặc thiếu dữ liệu.');
+    ids.add(person.eid);
+  }
   return { periodStart: value.periodStart, roster, role: 'manager' };
 };
+const shiftColor = (code: string) => code === 'AL' || code === 'PH' ? '#e7f3ec' : code === 'RDO' ? '#f1edfb' : code === 'BD' || code === 'TIL' ? '#fff2dc' : code ? '#edf3fa' : '#f5f5f5';
+const blankRoster = (roster: Employee[], period: string) => roster.map(person => ({ ...person, shifts: Array(dateHeaders(period).length).fill('') }));
+
+function FadeIn({ children, delay = 0, style }: PropsWithChildren<{ delay?: number; style?: any }>) {
+  const opacity = useRef(new Animated.Value(0)).current;
+  const translateY = useRef(new Animated.Value(10)).current;
+  useEffect(() => {
+    Animated.parallel([
+      Animated.timing(opacity, { toValue: 1, duration: 380, delay, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+      Animated.timing(translateY, { toValue: 0, duration: 380, delay, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
+    ]).start();
+  }, [delay, opacity, translateY]);
+  return <Animated.View style={[style, { opacity, transform: [{ translateY }] }]}>{children}</Animated.View>;
+}
+
+function AnimatedPressable({ children, onPress, style, disabled = false }: PropsWithChildren<{ onPress?: () => void; style?: any; disabled?: boolean }>) {
+  const scale = useRef(new Animated.Value(1)).current;
+  const animate = (toValue: number) => Animated.spring(scale, { toValue, friction: 7, tension: 180, useNativeDriver: true }).start();
+  return <Pressable disabled={disabled} onPress={onPress} onPressIn={() => animate(0.97)} onPressOut={() => animate(1)}><Animated.View style={[style, { transform: [{ scale }] }, disabled && s.disabled]}>{children}</Animated.View></Pressable>;
+}
 
 function AppContent() {
-  const [token, setToken] = useState(''); const [schedule, setSchedule] = useState<Schedule | null>(null); const [employeeCode, setEmployeeCode] = useState(''); const [managerCode, setManagerCode] = useState(''); const [loading, setLoading] = useState(true); const [busy, setBusy] = useState(false); const [query, setQuery] = useState(''); const [period, setPeriod] = useState(''); const [edit, setEdit] = useState<Employee | null>(null); const [preview, setPreview] = useState<ImportPreview | null>(null);
-  const loadSchedule = useCallback(async (t: string) => { const data = await req('/api/schedule', t) as ApiSchedule; const normalized = normalizeSchedule(data); setSchedule(normalized); setPeriod(normalized.periodStart); }, []);
-  useEffect(() => { (async () => { try { const saved = await SecureStore.getItemAsync(TOKEN_KEY); if (saved) { setToken(saved); await loadSchedule(saved); } } catch { await SecureStore.deleteItemAsync(TOKEN_KEY); setToken(''); } finally { setLoading(false); } })(); }, [loadSchedule]);
-  const login = async () => { if (!employeeCode.trim() || !managerCode) return Alert.alert('Thiếu thông tin', 'Vui lòng nhập mã nhân viên và mã quản lý.'); setBusy(true); try { const data = await req('/api/login', undefined, { method: 'POST', body: JSON.stringify({ employeeCode: employeeCode.trim(), managerCode }) }); if (typeof data.token !== 'string' || data.role !== 'manager') throw new Error('Tài khoản không có quyền quản lý.'); const normalized = normalizeSchedule(data); await SecureStore.setItemAsync(TOKEN_KEY, data.token); setToken(data.token); setSchedule(normalized); setPeriod(normalized.periodStart); setManagerCode(''); } catch (e: any) { Alert.alert('Không thể đăng nhập', e?.message || 'Không thể kết nối máy chủ.'); } finally { setBusy(false); } };
-  const logout = async () => { await SecureStore.deleteItemAsync(TOKEN_KEY); setToken(''); setSchedule(null); setEmployeeCode(''); setManagerCode(''); setPreview(null); };
-  const save = async (roster: Employee[], p = period) => { if (!token || !schedule) return; if (!parsePeriod(p)) return Alert.alert('Kỳ không hợp lệ', 'Ngày bắt đầu kỳ phải có dạng YYYY-MM-21.'); if (roster.length < 1 || roster.length > 500) return Alert.alert('Danh sách không hợp lệ', 'Số nhân viên phải từ 1 đến 500.'); setBusy(true); try { const d = dateHeaders(p); const ids = new Set<string>(); for (const e of roster) { if (!e.eid.trim() || ids.has(e.eid.trim())) throw new Error(`Mã nhân viên trống hoặc trùng: ${e.eid}`); ids.add(e.eid.trim()); if (!e.name.trim()) throw new Error(`Thiếu tên nhân viên (${e.eid}).`); if (e.shifts.length !== d.length) throw new Error(`${e.name}: số ngày ca không khớp kỳ.`); if (e.shifts.some(s => !CODES.includes(s))) throw new Error(`${e.name}: có mã ca không hợp lệ.`); } await req('/api/schedule', token, { method: 'PUT', body: JSON.stringify({ periodStart: p, roster }) }); await loadSchedule(token); setEdit(null); Alert.alert('Đã lưu', 'Lịch làm việc đã được cập nhật.'); } catch (e: any) { Alert.alert('Không thể lưu', e.message); } finally { setBusy(false); } };
-  const filtered = useMemo(() => (schedule?.roster || []).filter(e => `${e.eid} ${e.name} ${e.department}`.toLowerCase().includes(query.toLowerCase())), [schedule, query]);
-  const exportWorkbook = async (roster: Employee[], p: string, filename: string) => { const dates = dateHeaders(p); const rows = [['eid', 'name', 'department', ...dates], ...roster.map(e => [e.eid, e.name, e.department, ...e.shifts])]; const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'Lich ca'); const base = FileSystem.cacheDirectory || FileSystem.documentDirectory; if (!base) throw new Error('Không tìm thấy thư mục lưu tệp.'); const path = `${base}${filename}`; const b64 = XLSX.write(wb, { type: 'base64', bookType: 'xlsx' }); await FileSystem.writeAsStringAsync(path, b64, { encoding: FileSystem.EncodingType.Base64 }); if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(path, { mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', UTI: 'org.openxmlformats.spreadsheetml.sheet' }); else Alert.alert('Đã tạo tệp', path); };
-  const template = async () => { if (!schedule) return; const p = nextPeriod(period); const rows = [['eid', 'name', 'department', ...dateHeaders(p)], ...blankRoster(schedule.roster, p).map(e => [e.eid, e.name, e.department, ...e.shifts])]; const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'Lich ca'); const path = `${FileSystem.cacheDirectory}lich-ca-mau-${p}.xlsx`; await FileSystem.writeAsStringAsync(path, XLSX.write(wb, { type: 'base64', bookType: 'xlsx' }), { encoding: FileSystem.EncodingType.Base64 }); if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(path, { mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', UTI: 'org.openxmlformats.spreadsheetml.sheet' }); };
-  const importExcel = async () => { if (!schedule) return; try { const result = await DocumentPicker.getDocumentAsync({ type: ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/vnd.ms-excel'], copyToCacheDirectory: true }); if (result.canceled) return; const file = result.assets[0]; const b64 = await FileSystem.readAsStringAsync(file.uri, { encoding: FileSystem.EncodingType.Base64 }); const wb = XLSX.read(b64, { type: 'base64', cellDates: false }); const sheet = wb.Sheets[wb.SheetNames[0]]; if (!sheet) throw new Error('Tệp Excel không có trang tính.'); const rows: any[][] = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' }); if (rows.length < 2) throw new Error('Tệp không có dữ liệu nhân viên.'); const headers = rows[0].map((v: any) => String(v).trim().toLowerCase()); const ix = { eid: headers.indexOf('eid'), name: headers.indexOf('name'), department: headers.indexOf('department') }; if (ix.eid < 0 || ix.name < 0 || ix.department < 0) throw new Error('Dòng đầu phải có cột eid, name, department; các cột ngày tiếp theo chứa ca làm.'); const dateCols = headers.map((h: string, i: number) => ({ h, i })).filter((c: any) => /^\d{4}-\d{2}-\d{2}$/.test(c.h)); const start = dateCols.length ? `${dateCols[0].h.slice(0, 7)}-21` : period; const expectedDates = dateHeaders(start); const errors: string[] = []; const warnings: string[] = []; if (!parsePeriod(start)) errors.push('Ngày bắt đầu kỳ không đúng YYYY-MM-21.'); if (dateCols.map((c: any) => c.h).join('|') !== expectedDates.join('|')) errors.push(`Cột ngày không khớp kỳ ${start}; cần ${expectedDates.length} ngày từ 21 đến 20.`); const existing = new Map(schedule.roster.map(e => [e.eid.trim(), e])); const seen = new Set<string>(); const imported: Employee[] = [];
-      rows.slice(1).forEach((row, ri) => { if (row.every((v: any) => String(v).trim() === '')) return; const eid = String(row[ix.eid] ?? '').trim(); const name = String(row[ix.name] ?? '').trim(); const department = String(row[ix.department] ?? '').trim(); if (!eid) { errors.push(`Dòng ${ri + 2}: thiếu eid.`); return; } if (seen.has(eid)) errors.push(`Dòng ${ri + 2}: eid ${eid} bị trùng.`); seen.add(eid); const match = existing.get(eid); if (!match) errors.push(`Dòng ${ri + 2}: eid ${eid} không có trong danh sách nhân viên.`); else if (name && name.toLowerCase() !== match.name.trim().toLowerCase()) errors.push(`Dòng ${ri + 2}: tên không khớp với eid ${eid} (${match.name}).`); const shifts = dateCols.map(({ i }: any) => String(row[i] ?? '').trim()); if (shifts.length !== expectedDates.length) errors.push(`Dòng ${ri + 2}: số ngày ca không khớp kỳ.`); shifts.forEach((code, j) => { if (!CODES.includes(code)) errors.push(`Dòng ${ri + 2}, ${expectedDates[j] || `ngày ${j + 1}`}: mã ca “${code}” không hợp lệ.`); }); imported.push({ eid, name: match?.name || name, department: match?.department || department, shifts }); });
-      if (imported.length < 1 || imported.length > 500) errors.push('Danh sách cần từ 1 đến 500 nhân viên.'); if (imported.length !== schedule.roster.length) warnings.push(`Tệp có ${imported.length} nhân viên; danh sách hiện có ${schedule.roster.length}. Chỉ các nhân viên trong tệp sẽ được gửi.`); setPreview({ periodStart: start, roster: imported, errors, warnings });
-    } catch (e: any) { Alert.alert('Không đọc được Excel', e.message || 'Tệp không hợp lệ.'); } };
-  const confirmImport = () => { if (!preview || preview.errors.length) return; Alert.alert('Xác nhận nhập lịch', `Sẽ thay lịch kỳ ${prettyPeriod(preview.periodStart)} bằng ${preview.roster.length} nhân viên. Thao tác này ghi đè lịch trên máy chủ.`, [{ text: 'Hủy', style: 'cancel' }, { text: 'Xác nhận cập nhật', style: 'destructive', onPress: () => save(preview.roster, preview.periodStart).then(() => setPreview(null)) }]); };
-  if (loading) return <SafeAreaView style={s.center}><ActivityIndicator color="#101010" size="large" /></SafeAreaView>;
-  if (!token || !schedule) return <SafeAreaView style={s.safe}><StatusBar barStyle="dark-content" /><KeyboardAvoidingView style={s.loginWrap} behavior={Platform.OS === 'ios' ? 'padding' : undefined}><View style={s.brand}><Image source={require('./assets/brand-logo.png')} style={s.logoImage} accessibilityLabel="Lịch Ca Manager" /><Text style={s.kicker}>QUẢN TRỊ LỊCH CA</Text><Text style={s.title}>Lịch ca</Text><Text style={s.sub}>Đăng nhập bằng tài khoản quản lý của bạn</Text></View><Text style={s.label}>MÃ NHÂN VIÊN</Text><TextInput value={employeeCode} onChangeText={setEmployeeCode} placeholder="Nhập mã nhân viên" autoCapitalize="characters" style={s.input} /><Text style={s.label}>MÃ QUẢN LÝ</Text><TextInput value={managerCode} onChangeText={setManagerCode} placeholder="Nhập mã quản lý" secureTextEntry style={s.input} /><Pressable style={[s.primary, busy && s.disabled]} onPress={login} disabled={busy}>{busy ? <ActivityIndicator color="white" /> : <><Text style={s.primaryText}>Đăng nhập</Text><Ionicons name="arrow-forward" size={18} color="white" /></>}</Pressable><Text style={s.loginFoot}>Chỉ tài khoản được cấp quyền quản lý mới có thể cập nhật lịch.</Text></KeyboardAvoidingView></SafeAreaView>;
-  return <SafeAreaView style={s.safe}><StatusBar barStyle="dark-content" /><View style={s.top}><View><Text style={s.kicker}>QUẢN TRỊ LỊCH CA</Text><Text style={s.title}>Nhân sự</Text></View><Pressable style={s.iconBtn} onPress={() => Alert.alert('Đăng xuất', 'Bạn muốn đăng xuất khỏi thiết bị này?', [{ text: 'Hủy', style: 'cancel' }, { text: 'Đăng xuất', style: 'destructive', onPress: logout }])}><Ionicons name="log-out-outline" size={20} color="#171717" /></Pressable></View>
-  <View style={s.periodCard}><View style={s.periodHead}><View><Text style={s.muted}>KỲ LỊCH ĐANG XEM</Text><Text style={s.periodText}>{prettyPeriod(period)}</Text></View><Pressable style={s.periodArrow} onPress={() => { const p = nextPeriod(period); Alert.alert('Chuyển kỳ lịch', `Tạo kỳ tiếp theo ${prettyPeriod(p)} với các ca trống?`, [{ text: 'Hủy', style: 'cancel' }, { text: 'Tạo kỳ trống', onPress: async () => { const roster = blankRoster(schedule.roster, p); setPeriod(p); await save(roster, p); } }]); }}><Ionicons name="chevron-forward" size={18} color="white" /></Pressable></View><Text style={s.periodHint}>{schedule.roster.length} nhân viên · {dateHeaders(period).length} ngày</Text></View>
-  <View style={s.actions}><Pressable style={s.action} onPress={importExcel}><Ionicons name="cloud-upload-outline" size={18} color="#181818"/><Text style={s.actionText}>Nhập Excel</Text></Pressable><Pressable style={s.action} onPress={template}><Ionicons name="document-outline" size={18} color="#181818"/><Text style={s.actionText}>Mẫu kỳ mới</Text></Pressable><Pressable style={s.action} onPress={() => exportWorkbook(schedule.roster, period, `lich-ca-${period}.xlsx`).catch(e => Alert.alert('Lỗi xuất tệp', e.message))}><Ionicons name="download-outline" size={18} color="#181818"/><Text style={s.actionText}>Xuất Excel</Text></Pressable></View>
-  <View style={s.search}><Ionicons name="search" size={18} color="#888"/><TextInput value={query} onChangeText={setQuery} placeholder="Tìm mã, tên hoặc bộ phận" style={s.searchInput}/>{query ? <Pressable onPress={() => setQuery('')}><Ionicons name="close-circle" size={18} color="#999"/></Pressable> : null}</View>
-  <View style={s.listHeader}><Text style={s.listTitle}>DANH SÁCH NHÂN VIÊN</Text><Text style={s.muted}>{filtered.length} người</Text></View><FlatList data={filtered} keyExtractor={e => e.eid} contentContainerStyle={s.list} ListEmptyComponent={<Text style={s.empty}>Không tìm thấy nhân viên.</Text>} renderItem={({ item }) => <Pressable style={s.person} onPress={() => setEdit(item)}><View style={s.avatar}><Text style={s.avatarText}>{item.name.trim().split(/\s+/).slice(-1)[0]?.[0]?.toUpperCase() || '?'}</Text></View><View style={s.personMain}><Text style={s.personName}>{item.name}</Text><Text style={s.personMeta}>{item.eid} · {item.department || 'Chưa phân bộ phận'}</Text><View style={s.chips}>{item.shifts.slice(0, 5).map((c, i) => <Text key={i} style={[s.chip, { backgroundColor: shiftColor(c) }]}>{c || '—'}</Text>)}{item.shifts.length > 5 && <Text style={s.more}>+{item.shifts.length - 5} ngày</Text>}</View></View><Ionicons name="chevron-forward" size={18} color="#aaa" /></Pressable>} />
-  <Modal visible={!!edit} animationType="slide" onRequestClose={() => setEdit(null)}><SafeAreaView style={s.safe}><View style={s.modalTop}><Pressable onPress={() => setEdit(null)}><Text style={s.cancel}>Hủy</Text></Pressable><Text style={s.modalTitle}>Sửa lịch ca</Text><Pressable onPress={() => edit && save(schedule.roster.map(e => e.eid === edit.eid ? edit : e))}><Text style={s.done}>Lưu</Text></Pressable></View>{edit && <><View style={s.employeeBanner}><Text style={s.personName}>{edit.name}</Text><Text style={s.personMeta}>{edit.eid} · {edit.department}</Text></View><ScrollView contentContainerStyle={s.dayGrid}>{dateHeaders(period).map((d, i) => <View key={d} style={s.dayRow}><View style={s.dayLabel}><Text style={s.dayNumber}>{d.slice(-2)}</Text><Text style={s.dayMonth}>{d.slice(5, 7)}/{d.slice(0, 4)}</Text></View><View style={s.codeWrap}>{CODES.map(code => <Pressable key={code || 'empty'} onPress={() => setEdit({ ...edit, shifts: edit.shifts.map((v, j) => j === i ? code : v) })} style={[s.codeBtn, { backgroundColor: shiftColor(code) }, edit.shifts[i] === code && s.codeSelected]}><Text style={[s.codeText, edit.shifts[i] === code && s.codeTextSelected]}>{code || 'Trống'}</Text></Pressable>)}</View></View>)}</ScrollView><Pressable style={[s.primary, s.saveButton]} onPress={() => save(schedule.roster.map(e => e.eid === edit.eid ? edit : e))} disabled={busy}><Text style={s.primaryText}>{busy ? 'Đang lưu…' : 'Lưu thay đổi'}</Text></Pressable></>}</SafeAreaView></Modal>
-  <Modal visible={!!preview} animationType="slide" onRequestClose={() => setPreview(null)}><SafeAreaView style={s.safe}><View style={s.modalTop}><Pressable onPress={() => setPreview(null)}><Text style={s.cancel}>Đóng</Text></Pressable><Text style={s.modalTitle}>Kiểm tra tệp</Text><View style={{width:36}}/></View>{preview && <ScrollView contentContainerStyle={s.previewBody}><View style={s.reviewIcon}><Ionicons name={preview.errors.length ? 'alert-circle-outline' : 'checkmark-circle-outline'} size={28} color={preview.errors.length ? '#ad3636' : '#167847'} /></View><Text style={s.reviewTitle}>{preview.errors.length ? 'Cần sửa trước khi nhập' : 'Xem trước lịch nhập'}</Text><Text style={s.reviewSub}>Kỳ {prettyPeriod(preview.periodStart)} · {preview.roster.length} nhân viên</Text>{preview.errors.map((e, i) => <Text key={i} style={s.errorLine}>• {e}</Text>)}{preview.warnings.map((e, i) => <Text key={i} style={s.warningLine}>• {e}</Text>)}{!preview.errors.length && preview.roster.slice(0, 12).map(e => <View key={e.eid} style={s.previewPerson}><Text style={s.personName}>{e.name}</Text><Text style={s.personMeta}>{e.eid} · {e.department}</Text></View>)}{preview.roster.length > 12 && <Text style={s.muted}>và {preview.roster.length - 12} nhân viên khác…</Text>}{!preview.errors.length && <Pressable style={s.primary} onPress={confirmImport}><Text style={s.primaryText}>Xác nhận và cập nhật lịch</Text></Pressable>}</ScrollView>}</SafeAreaView></Modal>
-  {busy && <View style={s.busyOverlay}><ActivityIndicator color="white"/><Text style={s.busyText}>Đang xử lý…</Text></View>}</SafeAreaView>;
+  const [token, setToken] = useState('');
+  const [schedule, setSchedule] = useState<Schedule | null>(null);
+  const [employeeCode, setEmployeeCode] = useState('');
+  const [managerCode, setManagerCode] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [query, setQuery] = useState('');
+  const [period, setPeriod] = useState('');
+  const [edit, setEdit] = useState<Employee | null>(null);
+  const [preview, setPreview] = useState<ImportPreview | null>(null);
+
+  const loadSchedule = useCallback(async (savedToken: string) => {
+    const data = await req('/api/schedule', savedToken) as ApiSchedule;
+    const normalized = normalizeSchedule(data);
+    setSchedule(normalized);
+    setPeriod(normalized.periodStart);
+  }, []);
+
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      try {
+        const saved = await SecureStore.getItemAsync(TOKEN_KEY);
+        if (saved) {
+          await loadSchedule(saved);
+          if (mounted) setToken(saved);
+        }
+      } catch {
+        await SecureStore.deleteItemAsync(TOKEN_KEY).catch(() => undefined);
+        if (mounted) { setToken(''); setSchedule(null); }
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    })();
+    return () => { mounted = false; };
+  }, [loadSchedule]);
+
+  const login = async () => {
+    if (!employeeCode.trim() || !managerCode) {
+      Alert.alert('Thiếu thông tin', 'Vui lòng nhập mã nhân viên và mã quản lý.');
+      return;
+    }
+    setBusy(true);
+    try {
+      const data = await req('/api/login', undefined, { method: 'POST', body: JSON.stringify({ employeeCode: employeeCode.trim(), managerCode }) });
+      if (typeof data.token !== 'string' || data.role !== 'manager') throw new Error('Tài khoản không có quyền quản lý.');
+      if (!data.schedule || typeof data.schedule !== 'object') throw new Error('Máy chủ không trả về lịch làm việc.');
+      const normalized = normalizeSchedule({ ...(data.schedule as object), role: data.role });
+      await SecureStore.setItemAsync(TOKEN_KEY, data.token);
+      setToken(data.token);
+      setSchedule(normalized);
+      setPeriod(normalized.periodStart);
+      setManagerCode('');
+    } catch (error) {
+      Alert.alert('Không thể đăng nhập', errorText(error, 'Đã xảy ra lỗi. Vui lòng thử lại.'));
+    } finally { setBusy(false); }
+  };
+
+  const logout = async () => {
+    try { await SecureStore.deleteItemAsync(TOKEN_KEY); } finally {
+      setToken(''); setSchedule(null); setEmployeeCode(''); setManagerCode(''); setPreview(null); setEdit(null); setQuery('');
+    }
+  };
+
+  const save = async (roster: Employee[], targetPeriod = period): Promise<boolean> => {
+    if (!token || !schedule) return false;
+    const dates = dateHeaders(targetPeriod);
+    if (!dates.length) { Alert.alert('Kỳ không hợp lệ', 'Ngày bắt đầu kỳ phải có dạng YYYY-MM-21.'); return false; }
+    if (roster.length < 1 || roster.length > 500) { Alert.alert('Danh sách không hợp lệ', 'Số nhân viên phải từ 1 đến 500.'); return false; }
+    setBusy(true);
+    try {
+      const ids = new Set<string>();
+      for (const person of roster) {
+        const eid = person.eid.trim();
+        if (!eid || ids.has(eid)) throw new Error(`Mã nhân viên trống hoặc trùng: ${person.eid}`);
+        ids.add(eid);
+        if (!person.name.trim()) throw new Error(`Thiếu tên nhân viên (${eid}).`);
+        if (!person.department.trim()) throw new Error(`Thiếu bộ phận của ${person.name}.`);
+        if (person.shifts.length !== dates.length) throw new Error(`${person.name}: số ngày ca không khớp kỳ.`);
+        if (person.shifts.some(code => !CODES.includes(code))) throw new Error(`${person.name}: có mã ca không hợp lệ.`);
+      }
+      await req('/api/schedule', token, { method: 'PUT', body: JSON.stringify({ periodStart: targetPeriod, roster }) });
+      await loadSchedule(token);
+      setEdit(null);
+      Alert.alert('Đã lưu', 'Lịch làm việc đã được cập nhật.');
+      return true;
+    } catch (error) {
+      Alert.alert('Không thể lưu', errorText(error, 'Đã xảy ra lỗi khi lưu lịch.'));
+      return false;
+    } finally { setBusy(false); }
+  };
+
+  const filtered = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    return (schedule?.roster || []).filter(person => !needle || `${person.eid} ${person.name} ${person.department}`.toLowerCase().includes(needle));
+  }, [query, schedule]);
+
+  const exportWorkbook = async (roster: Employee[], targetPeriod: string, filename: string) => {
+    try {
+      const dates = dateHeaders(targetPeriod);
+      const rows = [['eid', 'name', 'department', ...dates], ...roster.map(person => [person.eid, person.name, person.department, ...person.shifts])];
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(rows), 'Lich ca');
+      const base = FileSystem.cacheDirectory || FileSystem.documentDirectory;
+      if (!base) throw new Error('Không tìm thấy thư mục lưu tệp.');
+      const path = `${base}${filename}`;
+      await FileSystem.writeAsStringAsync(path, XLSX.write(workbook, { type: 'base64', bookType: 'xlsx' }), { encoding: FileSystem.EncodingType.Base64 });
+      if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(path, { mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', UTI: 'org.openxmlformats.spreadsheetml.sheet' });
+      else Alert.alert('Đã tạo tệp', path);
+    } catch (error) { Alert.alert('Lỗi xuất tệp', errorText(error, 'Không thể tạo file Excel.')); }
+  };
+
+  const template = async () => {
+    if (!schedule) return;
+    const targetPeriod = nextPeriod(period);
+    await exportWorkbook(blankRoster(schedule.roster, targetPeriod), targetPeriod, `lich-ca-mau-${targetPeriod}.xlsx`);
+  };
+
+  const importExcel = async () => {
+    if (!schedule || busy) return;
+    try {
+      const result = await DocumentPicker.getDocumentAsync({ type: ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/vnd.ms-excel'], copyToCacheDirectory: true });
+      if (result.canceled || !result.assets?.[0]?.uri) return;
+      const b64 = await FileSystem.readAsStringAsync(result.assets[0].uri, { encoding: FileSystem.EncodingType.Base64 });
+      const workbook = XLSX.read(b64, { type: 'base64', cellDates: false });
+      const sheet = workbook.Sheets[workbook.SheetNames[0]];
+      if (!sheet) throw new Error('Tệp Excel không có trang tính.');
+      const rows: any[][] = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+      if (rows.length < 2) throw new Error('Tệp không có dữ liệu nhân viên.');
+      const headers = rows[0].map((value: any) => String(value).trim().toLowerCase());
+      const indexes = { eid: headers.indexOf('eid'), name: headers.indexOf('name'), department: headers.indexOf('department') };
+      if (indexes.eid < 0 || indexes.name < 0 || indexes.department < 0) throw new Error('Dòng đầu phải có cột eid, name, department và các cột ngày tiếp theo.');
+      const dateColumns = headers.map((header: string, index: number) => ({ header, index })).filter(item => /^\d{4}-\d{2}-\d{2}$/.test(item.header));
+      const targetPeriod = dateColumns.length ? `${dateColumns[0].header.slice(0, 7)}-21` : period;
+      const expectedDates = dateHeaders(targetPeriod);
+      const errors: string[] = [];
+      const warnings: string[] = [];
+      if (!parsePeriod(targetPeriod)) errors.push('Ngày bắt đầu kỳ không đúng YYYY-MM-21.');
+      if (dateColumns.map(item => item.header).join('|') !== expectedDates.join('|')) errors.push(`Cột ngày không khớp kỳ ${targetPeriod}; cần đủ ${expectedDates.length} ngày từ 21 đến 20.`);
+      const existing = new Map(schedule.roster.map(person => [person.eid.trim(), person]));
+      const seen = new Set<string>();
+      const imported: Employee[] = [];
+      rows.slice(1).forEach((row, rowIndex) => {
+        if (row.every((value: any) => String(value).trim() === '')) return;
+        const line = rowIndex + 2;
+        const eid = String(row[indexes.eid] ?? '').trim();
+        const name = String(row[indexes.name] ?? '').trim();
+        if (!eid) { errors.push(`Dòng ${line}: thiếu eid.`); return; }
+        if (seen.has(eid)) errors.push(`Dòng ${line}: eid ${eid} bị trùng.`);
+        seen.add(eid);
+        const match = existing.get(eid);
+        if (!match) errors.push(`Dòng ${line}: eid ${eid} không có trong danh sách nhân viên.`);
+        else if (name && name.toLowerCase() !== match.name.toLowerCase()) errors.push(`Dòng ${line}: tên không khớp với eid ${eid} (${match.name}).`);
+        const shifts = dateColumns.map(({ index }) => String(row[index] ?? '').trim());
+        if (shifts.length !== expectedDates.length) errors.push(`Dòng ${line}: số ngày ca không khớp kỳ.`);
+        shifts.forEach((code, day) => { if (!CODES.includes(code)) errors.push(`Dòng ${line}, ${expectedDates[day] || `ngày ${day + 1}`}: mã ca “${code}” không hợp lệ.`); });
+        imported.push({ eid, name: match?.name || name, department: match?.department || String(row[indexes.department] ?? '').trim(), shifts });
+      });
+      if (imported.length < 1 || imported.length > 500) errors.push('Danh sách cần từ 1 đến 500 nhân viên.');
+      if (imported.length !== schedule.roster.length) warnings.push(`Tệp có ${imported.length} nhân viên; danh sách hiện có ${schedule.roster.length}. Chỉ các nhân viên trong tệp sẽ được gửi.`);
+      setPreview({ periodStart: targetPeriod, roster: imported, errors, warnings });
+    } catch (error) { Alert.alert('Không đọc được Excel', errorText(error, 'Tệp không hợp lệ.')); }
+  };
+
+  const confirmImport = () => {
+    if (!preview || preview.errors.length || busy) return;
+    Alert.alert('Xác nhận nhập lịch', `Sẽ thay lịch kỳ ${prettyPeriod(preview.periodStart)} bằng ${preview.roster.length} nhân viên.`, [
+      { text: 'Hủy', style: 'cancel' },
+      { text: 'Xác nhận cập nhật', style: 'destructive', onPress: async () => { if (await save(preview.roster, preview.periodStart)) setPreview(null); } },
+    ]);
+  };
+
+  if (loading) return <SafeAreaView style={s.center}><ActivityIndicator color="#111" size="large" /><Text style={s.loadingText}>Đang tải lịch ca…</Text></SafeAreaView>;
+  if (!token || !schedule) return <LoginScreen employeeCode={employeeCode} managerCode={managerCode} busy={busy} setEmployeeCode={setEmployeeCode} setManagerCode={setManagerCode} onLogin={login} />;
+
+  const renderPerson = ({ item, index }: { item: Employee; index: number }) => {
+    const initials = item.name.trim().split(/\s+/).slice(-1)[0]?.[0]?.toUpperCase() || '?';
+    return <FadeIn delay={Math.min(index, 8) * 35}><AnimatedPressable style={s.person} onPress={() => setEdit(item)}><View style={s.avatar}><Text style={s.avatarText}>{initials}</Text></View><View style={s.personMain}><Text style={s.personName}>{item.name}</Text><Text style={s.personMeta}>{item.eid} · {item.department || 'Chưa phân bộ phận'}</Text><View style={s.chips}>{item.shifts.slice(0, 5).map((code, day) => <Text key={`${item.eid}-${day}`} style={[s.chip, { backgroundColor: shiftColor(code) }]}>{code || '—'}</Text>)}{item.shifts.length > 5 && <Text style={s.more}>+{item.shifts.length - 5} ngày</Text>}</View></View><Ionicons name="chevron-forward" size={18} color="#aaa" /></AnimatedPressable></FadeIn>;
+  };
+
+  return <SafeAreaView style={s.safe}><StatusBar barStyle="dark-content" /><ScrollView contentContainerStyle={s.dashboard} keyboardShouldPersistTaps="handled">
+    <FadeIn><View style={s.top}><View><Text style={s.kicker}>QUẢN TRỊ LỊCH CA</Text><Text style={s.title}>Nhân sự</Text></View><AnimatedPressable style={s.iconBtn} onPress={() => Alert.alert('Đăng xuất', 'Bạn muốn đăng xuất khỏi thiết bị này?', [{ text: 'Hủy', style: 'cancel' }, { text: 'Đăng xuất', style: 'destructive', onPress: logout }])}><Ionicons name="log-out-outline" size={20} color="#171717" /></AnimatedPressable></View></FadeIn>
+    <FadeIn delay={60}><View style={s.periodCard}><View style={s.periodHead}><View><Text style={s.cardKicker}>KỲ LỊCH ĐANG XEM</Text><Text style={s.periodText}>{prettyPeriod(period)}</Text></View><AnimatedPressable style={s.periodArrow} onPress={() => { const next = nextPeriod(period); Alert.alert('Chuyển kỳ lịch', `Tạo kỳ tiếp theo ${prettyPeriod(next)} với các ca trống?`, [{ text: 'Hủy', style: 'cancel' }, { text: 'Tạo kỳ trống', onPress: async () => { const ok = await save(blankRoster(schedule.roster, next), next); if (ok) setPeriod(next); } }]); }}><Ionicons name="chevron-forward" size={18} color="white" /></AnimatedPressable></View><Text style={s.periodHint}>{schedule.roster.length} nhân viên · {dateHeaders(period).length} ngày</Text></View></FadeIn>
+    <FadeIn delay={100}><View style={s.actions}><AnimatedPressable style={s.action} onPress={importExcel}><Ionicons name="cloud-upload-outline" size={18} color="#181818"/><Text style={s.actionText}>Nhập Excel</Text></AnimatedPressable><AnimatedPressable style={s.action} onPress={template}><Ionicons name="document-outline" size={18} color="#181818"/><Text style={s.actionText}>Mẫu kỳ mới</Text></AnimatedPressable><AnimatedPressable style={s.action} onPress={() => exportWorkbook(schedule.roster, period, `lich-ca-${period}.xlsx`)}><Ionicons name="download-outline" size={18} color="#181818"/><Text style={s.actionText}>Xuất Excel</Text></AnimatedPressable></View></FadeIn>
+    <FadeIn delay={140}><View style={s.search}><Ionicons name="search" size={18} color="#888"/><TextInput value={query} onChangeText={setQuery} placeholder="Tìm mã, tên hoặc bộ phận" placeholderTextColor="#999" style={s.searchInput}/>{query ? <Pressable onPress={() => setQuery('')}><Ionicons name="close-circle" size={18} color="#999"/></Pressable> : null}</View></FadeIn>
+    <View style={s.listHeader}><Text style={s.listTitle}>DANH SÁCH NHÂN VIÊN</Text><Text style={s.muted}>{filtered.length} người</Text></View>
+    <FlatList data={filtered} scrollEnabled={false} keyExtractor={item => item.eid} contentContainerStyle={s.list} ListEmptyComponent={<Text style={s.empty}>Không tìm thấy nhân viên.</Text>} renderItem={renderPerson} />
+  </ScrollView>
+  <EditModal edit={edit} period={period} busy={busy} onClose={() => setEdit(null)} onChange={setEdit} onSave={() => edit && save(schedule.roster.map(person => person.eid === edit.eid ? edit : person))} />
+  <PreviewModal preview={preview} onClose={() => setPreview(null)} onConfirm={confirmImport} busy={busy} />
+  {busy && <View style={s.busyOverlay}><ActivityIndicator color="white"/><Text style={s.busyText}>Đang xử lý…</Text></View>}
+  </SafeAreaView>;
 }
-const s = StyleSheet.create({ safe: { flex: 1, backgroundColor: '#fff' }, center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' }, loginWrap: { flex: 1, justifyContent: 'center', paddingHorizontal: 28 }, brand: { marginBottom: 42 }, logoImage: { width: 48, height: 48, borderRadius: 15, marginBottom: 23 }, kicker: { color: '#777', fontSize: 10, fontWeight: '800', letterSpacing: 1.5 }, title: { fontSize: 32, lineHeight: 40, fontWeight: '800', color: '#111', marginTop: 5 }, sub: { color: '#777', fontSize: 14, marginTop: 8 }, label: { color: '#555', fontWeight: '700', fontSize: 10, letterSpacing: 1, marginBottom: 8, marginTop: 14 }, input: { backgroundColor: '#f6f6f6', borderRadius: 12, height: 50, paddingHorizontal: 15, fontSize: 15, color: '#111', borderWidth: 1, borderColor: '#eee' }, primary: { backgroundColor: '#111', borderRadius: 12, height: 52, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 9, marginTop: 24 }, primaryText: { color: '#fff', fontSize: 15, fontWeight: '700' }, disabled: { opacity: .6 }, loginFoot: { textAlign: 'center', color: '#888', fontSize: 12, lineHeight: 18, marginTop: 22 }, top: { paddingHorizontal: 22, paddingTop: 12, paddingBottom: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }, iconBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#f4f4f4', alignItems: 'center', justifyContent: 'center' }, periodCard: { backgroundColor: '#111', marginHorizontal: 20, borderRadius: 18, padding: 18 }, periodHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, muted: { color: '#888', fontSize: 11 }, periodText: { color: '#fff', fontSize: 22, fontWeight: '800', marginTop: 6 }, periodHint: { color: '#aaa', fontSize: 12, marginTop: 9 }, periodArrow: { width: 35, height: 35, borderRadius: 12, backgroundColor: '#303030', alignItems: 'center', justifyContent: 'center' }, actions: { flexDirection: 'row', marginHorizontal: 14, marginTop: 13, gap: 7 }, action: { flex: 1, height: 47, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 5, backgroundColor: '#f5f5f5', borderRadius: 11 }, actionText: { color: '#222', fontSize: 11, fontWeight: '700' }, search: { height: 46, flexDirection: 'row', alignItems: 'center', gap: 9, marginHorizontal: 20, marginTop: 16, paddingHorizontal: 13, backgroundColor: '#f6f6f6', borderRadius: 11 }, searchInput: { flex: 1, height: 46, fontSize: 13, color: '#111' }, listHeader: { marginHorizontal: 22, marginTop: 19, marginBottom: 8, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }, listTitle: { color: '#555', fontSize: 10, letterSpacing: 1, fontWeight: '800' }, list: { paddingHorizontal: 20, paddingBottom: 26 }, person: { flexDirection: 'row', alignItems: 'center', paddingVertical: 13, borderBottomWidth: 1, borderColor: '#f0f0f0', gap: 11 }, avatar: { width: 40, height: 40, borderRadius: 13, backgroundColor: '#efefef', alignItems: 'center', justifyContent: 'center' }, avatarText: { color: '#222', fontWeight: '800', fontSize: 16 }, personMain: { flex: 1 }, personName: { color: '#171717', fontWeight: '700', fontSize: 14 }, personMeta: { color: '#888', fontSize: 11, marginTop: 3 }, chips: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 8 }, chip: { overflow: 'hidden', borderRadius: 5, paddingHorizontal: 5, paddingVertical: 3, fontSize: 9, color: '#444', fontWeight: '700' }, more: { fontSize: 9, color: '#888' }, empty: { textAlign: 'center', color: '#888', marginTop: 45 }, modalTop: { height: 54, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 1, borderColor: '#eee' }, cancel: { color: '#777', fontSize: 14 }, done: { color: '#111', fontSize: 14, fontWeight: '800' }, modalTitle: { color: '#111', fontSize: 16, fontWeight: '800' }, employeeBanner: { paddingHorizontal: 20, paddingVertical: 14, borderBottomWidth: 1, borderColor: '#eee' }, dayGrid: { paddingHorizontal: 18, paddingBottom: 30 }, dayRow: { flexDirection: 'row', paddingVertical: 10, borderBottomWidth: 1, borderColor: '#f0f0f0', gap: 10 }, dayLabel: { width: 50, alignItems: 'center', justifyContent: 'center' }, dayNumber: { fontSize: 18, fontWeight: '800', color: '#111' }, dayMonth: { fontSize: 9, color: '#888', marginTop: 2 }, codeWrap: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 5, alignItems: 'center' }, codeBtn: { borderRadius: 6, minWidth: 47, alignItems: 'center', paddingHorizontal: 6, paddingVertical: 7, borderWidth: 1, borderColor: 'transparent' }, codeSelected: { borderColor: '#111' }, codeText: { fontSize: 9, color: '#555', fontWeight: '600' }, codeTextSelected: { color: '#111', fontWeight: '900' }, saveButton: { marginHorizontal: 20, marginTop: 0, marginBottom: 10 }, previewBody: { padding: 20, paddingBottom: 35 }, reviewIcon: { width: 54, height: 54, backgroundColor: '#f3f3f3', borderRadius: 17, alignItems: 'center', justifyContent: 'center' }, reviewTitle: { fontWeight: '800', fontSize: 21, color: '#111', marginTop: 15 }, reviewSub: { fontSize: 13, color: '#777', marginTop: 5, marginBottom: 15 }, errorLine: { color: '#a12c2c', fontSize: 12, lineHeight: 19, marginBottom: 5 }, warningLine: { color: '#815408', backgroundColor: '#fff7e8', padding: 10, borderRadius: 9, fontSize: 12, lineHeight: 18, marginBottom: 10 }, previewPerson: { paddingVertical: 9, borderBottomWidth: 1, borderColor: '#eee' }, busyOverlay: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,.35)', alignItems: 'center', justifyContent: 'center' }, busyText: { color: 'white', marginTop: 9, fontWeight: '700' } });
+
+function LoginScreen({ employeeCode, managerCode, busy, setEmployeeCode, setManagerCode, onLogin }: { employeeCode: string; managerCode: string; busy: boolean; setEmployeeCode: (value: string) => void; setManagerCode: (value: string) => void; onLogin: () => void }) {
+  return <SafeAreaView style={s.safe}><StatusBar barStyle="dark-content"/><KeyboardAvoidingView style={s.loginWrap} behavior={Platform.OS === 'ios' ? 'padding' : undefined}><FadeIn style={s.brand}><Image source={require('./assets/brand-logo.png')} style={s.logoImage} accessibilityLabel="Lịch Ca Manager"/><Text style={s.kicker}>QUẢN TRỊ LỊCH CA</Text><Text style={s.title}>Lịch ca</Text><Text style={s.sub}>Quản lý lịch làm việc đơn giản và rõ ràng</Text></FadeIn><FadeIn delay={100}><Text style={s.label}>MÃ NHÂN VIÊN</Text><TextInput value={employeeCode} onChangeText={setEmployeeCode} placeholder="Nhập mã nhân viên" placeholderTextColor="#aaa" autoCapitalize="characters" autoCorrect={false} style={s.input}/><Text style={s.label}>MÃ QUẢN LÝ</Text><TextInput value={managerCode} onChangeText={setManagerCode} placeholder="Nhập mã quản lý" placeholderTextColor="#aaa" secureTextEntry autoCorrect={false} style={s.input}/><AnimatedPressable style={s.primary} onPress={onLogin} disabled={busy}>{busy ? <ActivityIndicator color="white"/> : <><Text style={s.primaryText}>Đăng nhập</Text><Ionicons name="arrow-forward" size={18} color="white"/></>}</AnimatedPressable><Text style={s.loginFoot}>Chỉ tài khoản được cấp quyền quản lý mới có thể cập nhật lịch.</Text></FadeIn></KeyboardAvoidingView></SafeAreaView>;
+}
+
+function EditModal({ edit, period, busy, onClose, onChange, onSave }: { edit: Employee | null; period: string; busy: boolean; onClose: () => void; onChange: (person: Employee | null) => void; onSave: () => void }) {
+  return <Modal visible={!!edit} animationType="slide" onRequestClose={onClose}><SafeAreaView style={s.safe}><View style={s.modalTop}><Pressable onPress={onClose}><Text style={s.cancel}>Hủy</Text></Pressable><Text style={s.modalTitle}>Sửa lịch ca</Text><Pressable disabled={busy} onPress={onSave}><Text style={[s.done, busy && s.muted]}>Lưu</Text></Pressable></View>{edit && <><View style={s.employeeBanner}><View style={s.avatarSmall}><Text style={s.avatarText}>{edit.name.trim().split(/\s+/).slice(-1)[0]?.[0]?.toUpperCase() || '?'}</Text></View><View><Text style={s.personName}>{edit.name}</Text><Text style={s.personMeta}>{edit.eid} · {edit.department}</Text></View></View><ScrollView contentContainerStyle={s.dayGrid}>{dateHeaders(period).map((date, day) => <View key={date} style={s.dayRow}><View style={s.dayLabel}><Text style={s.dayNumber}>{date.slice(-2)}</Text><Text style={s.dayMonth}>{date.slice(5, 7)}/{date.slice(0, 4)}</Text></View><View style={s.codeWrap}>{CODES.map(code => <AnimatedPressable key={code || 'empty'} onPress={() => onChange({ ...edit, shifts: edit.shifts.map((value, index) => index === day ? code : value) })} style={[s.codeBtn, { backgroundColor: shiftColor(code) }, edit.shifts[day] === code && s.codeSelected]}><Text style={[s.codeText, edit.shifts[day] === code && s.codeTextSelected]}>{code || 'Trống'}</Text></AnimatedPressable>)}</View></View>)}</ScrollView><AnimatedPressable style={[s.primary, s.saveButton]} onPress={onSave} disabled={busy}><Text style={s.primaryText}>{busy ? 'Đang lưu…' : 'Lưu thay đổi'}</Text></AnimatedPressable></>}</SafeAreaView></Modal>;
+}
+
+function PreviewModal({ preview, onClose, onConfirm, busy }: { preview: ImportPreview | null; onClose: () => void; onConfirm: () => void; busy: boolean }) {
+  return <Modal visible={!!preview} animationType="slide" onRequestClose={onClose}><SafeAreaView style={s.safe}><View style={s.modalTop}><Pressable onPress={onClose}><Text style={s.cancel}>Đóng</Text></Pressable><Text style={s.modalTitle}>Kiểm tra tệp</Text><View style={{ width: 36 }}/></View>{preview && <ScrollView contentContainerStyle={s.previewBody}><View style={[s.reviewIcon, preview.errors.length ? s.reviewIconError : s.reviewIconOk]}><Ionicons name={preview.errors.length ? 'alert-circle-outline' : 'checkmark-circle-outline'} size={28} color={preview.errors.length ? '#ad3636' : '#167847'}/></View><Text style={s.reviewTitle}>{preview.errors.length ? 'Cần sửa trước khi nhập' : 'Xem trước lịch nhập'}</Text><Text style={s.reviewSub}>Kỳ {prettyPeriod(preview.periodStart)} · {preview.roster.length} nhân viên</Text>{preview.errors.map((message, index) => <Text key={`error-${index}`} style={s.errorLine}>• {message}</Text>)}{preview.warnings.map((message, index) => <Text key={`warning-${index}`} style={s.warningLine}>• {message}</Text>)}{!preview.errors.length && preview.roster.slice(0, 12).map(person => <View key={person.eid} style={s.previewPerson}><Text style={s.personName}>{person.name}</Text><Text style={s.personMeta}>{person.eid} · {person.department}</Text></View>)}{preview.roster.length > 12 && <Text style={s.muted}>và {preview.roster.length - 12} nhân viên khác…</Text>}{!preview.errors.length && <AnimatedPressable style={s.primary} onPress={onConfirm} disabled={busy}><Text style={s.primaryText}>{busy ? 'Đang cập nhật…' : 'Xác nhận và cập nhật lịch'}</Text></AnimatedPressable>}</ScrollView>}</SafeAreaView></Modal>;
+}
+
+const s = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: '#fff' }, center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff', padding: 28 }, dashboard: { paddingBottom: 28 }, loadingText: { color: '#777', fontSize: 13, marginTop: 12 }, loginWrap: { flex: 1, justifyContent: 'center', paddingHorizontal: 28 }, brand: { marginBottom: 42 }, logoImage: { width: 58, height: 58, borderRadius: 18, marginBottom: 22 }, kicker: { color: '#777', fontSize: 10, fontWeight: '800', letterSpacing: 1.5 }, title: { fontSize: 32, lineHeight: 40, fontWeight: '800', color: '#111', marginTop: 5 }, sub: { color: '#777', fontSize: 14, marginTop: 8 }, label: { color: '#555', fontWeight: '700', fontSize: 10, letterSpacing: 1, marginBottom: 8, marginTop: 14 }, input: { backgroundColor: '#f6f6f6', borderRadius: 13, height: 52, paddingHorizontal: 15, fontSize: 15, color: '#111', borderWidth: 1, borderColor: '#ededed' }, primary: { backgroundColor: '#111', borderRadius: 13, minHeight: 52, paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 9, marginTop: 24 }, primaryText: { color: '#fff', fontSize: 15, fontWeight: '700' }, disabled: { opacity: 0.55 }, loginFoot: { textAlign: 'center', color: '#888', fontSize: 12, lineHeight: 18, marginTop: 22 }, top: { paddingHorizontal: 22, paddingTop: 12, paddingBottom: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }, iconBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#f4f4f4', alignItems: 'center', justifyContent: 'center' }, periodCard: { backgroundColor: '#111', marginHorizontal: 20, borderRadius: 20, padding: 19, shadowColor: '#111', shadowOpacity: 0.14, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 5 }, periodHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, cardKicker: { color: '#aaa', fontSize: 10, letterSpacing: 1.2, fontWeight: '800' }, periodText: { color: '#fff', fontSize: 22, fontWeight: '800', marginTop: 6 }, periodHint: { color: '#aaa', fontSize: 12, marginTop: 9 }, periodArrow: { width: 38, height: 38, borderRadius: 13, backgroundColor: '#303030', alignItems: 'center', justifyContent: 'center' }, actions: { flexDirection: 'row', marginHorizontal: 14, marginTop: 13, gap: 7 }, action: { flex: 1, minHeight: 48, flexDirection: 'column', justifyContent: 'center', alignItems: 'center', gap: 4, backgroundColor: '#f5f5f5', borderRadius: 12 }, actionText: { color: '#222', fontSize: 10, fontWeight: '700' }, search: { height: 48, flexDirection: 'row', alignItems: 'center', gap: 9, marginHorizontal: 20, marginTop: 16, paddingHorizontal: 13, backgroundColor: '#f6f6f6', borderRadius: 13, borderWidth: 1, borderColor: '#eee' }, searchInput: { flex: 1, height: 48, fontSize: 13, color: '#111' }, listHeader: { marginHorizontal: 22, marginTop: 21, marginBottom: 8, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }, listTitle: { color: '#555', fontSize: 10, letterSpacing: 1, fontWeight: '800' }, muted: { color: '#888', fontSize: 11 }, list: { paddingHorizontal: 20, paddingBottom: 26 }, person: { flexDirection: 'row', alignItems: 'center', paddingVertical: 14, borderBottomWidth: 1, borderColor: '#f0f0f0', gap: 11 }, avatar: { width: 42, height: 42, borderRadius: 14, backgroundColor: '#efefef', alignItems: 'center', justifyContent: 'center' }, avatarSmall: { width: 42, height: 42, borderRadius: 14, backgroundColor: '#efefef', alignItems: 'center', justifyContent: 'center', marginRight: 11 }, avatarText: { color: '#222', fontWeight: '800', fontSize: 16 }, personMain: { flex: 1 }, personName: { color: '#171717', fontWeight: '700', fontSize: 14 }, personMeta: { color: '#888', fontSize: 11, marginTop: 3 }, chips: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 8 }, chip: { overflow: 'hidden', borderRadius: 5, paddingHorizontal: 5, paddingVertical: 3, fontSize: 9, color: '#444', fontWeight: '700' }, more: { fontSize: 9, color: '#888' }, empty: { textAlign: 'center', color: '#888', marginTop: 45 }, modalTop: { height: 54, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 1, borderColor: '#eee' }, cancel: { color: '#777', fontSize: 14 }, done: { color: '#111', fontSize: 14, fontWeight: '800' }, modalTitle: { color: '#111', fontSize: 16, fontWeight: '800' }, employeeBanner: { paddingHorizontal: 20, paddingVertical: 14, borderBottomWidth: 1, borderColor: '#eee', flexDirection: 'row', alignItems: 'center' }, dayGrid: { paddingHorizontal: 18, paddingBottom: 30 }, dayRow: { flexDirection: 'row', paddingVertical: 10, borderBottomWidth: 1, borderColor: '#f0f0f0', gap: 10 }, dayLabel: { width: 50, alignItems: 'center', justifyContent: 'center' }, dayNumber: { fontSize: 18, fontWeight: '800', color: '#111' }, dayMonth: { fontSize: 9, color: '#888', marginTop: 2 }, codeWrap: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 5, alignItems: 'center' }, codeBtn: { borderRadius: 6, minWidth: 47, alignItems: 'center', paddingHorizontal: 6, paddingVertical: 7, borderWidth: 1, borderColor: 'transparent' }, codeSelected: { borderColor: '#111' }, codeText: { fontSize: 9, color: '#555', fontWeight: '600' }, codeTextSelected: { color: '#111', fontWeight: '900' }, saveButton: { marginHorizontal: 20, marginTop: 0, marginBottom: 10 }, previewBody: { padding: 20, paddingBottom: 35 }, reviewIcon: { width: 54, height: 54, borderRadius: 17, alignItems: 'center', justifyContent: 'center' }, reviewIconError: { backgroundColor: '#fff0f0' }, reviewIconOk: { backgroundColor: '#edf9f1' }, reviewTitle: { fontWeight: '800', fontSize: 21, color: '#111', marginTop: 15 }, reviewSub: { fontSize: 13, color: '#777', marginTop: 5, marginBottom: 15 }, errorLine: { color: '#a12c2c', fontSize: 12, lineHeight: 19, marginBottom: 5 }, warningLine: { color: '#815408', backgroundColor: '#fff7e8', padding: 10, borderRadius: 9, fontSize: 12, lineHeight: 18, marginBottom: 10 }, previewPerson: { paddingVertical: 9, borderBottomWidth: 1, borderColor: '#eee' }, busyOverlay: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,.35)', alignItems: 'center', justifyContent: 'center' }, busyText: { color: 'white', marginTop: 9, fontWeight: '700' },
+});
 
 type ErrorBoundaryState = { error: Error | null };
-class AppErrorBoundary extends Component<React.PropsWithChildren, ErrorBoundaryState> {
+class AppErrorBoundary extends Component<PropsWithChildren, ErrorBoundaryState> {
   state: ErrorBoundaryState = { error: null };
   static getDerivedStateFromError(error: Error): ErrorBoundaryState { return { error }; }
   render() {
     if (!this.state.error) return this.props.children;
-    return <SafeAreaView style={s.center}><Text style={s.title}>Ứng dụng gặp lỗi</Text><Text style={s.sub}>Dữ liệu hiển thị không hợp lệ. Vui lòng thử lại.</Text><Pressable style={s.primary} onPress={() => this.setState({ error: null })}><Text style={s.primaryText}>Thử lại</Text></Pressable></SafeAreaView>;
+    return <SafeAreaView style={s.center}><Text style={s.title}>Ứng dụng gặp lỗi</Text><Text style={s.sub}>Dữ liệu hiển thị không hợp lệ. Bạn có thể thử tải lại.</Text><Pressable style={s.primary} onPress={() => this.setState({ error: null })}><Text style={s.primaryText}>Thử lại</Text></Pressable></SafeAreaView>;
   }
 }
 
