@@ -18,6 +18,17 @@
 @media(max-width:760px){.month-calendar-card{padding:13px 10px 10px;border-radius:14px}.month-calendar-head{gap:7px;margin-bottom:12px}.month-calendar-title{gap:8px}.month-calendar-icon{width:35px;height:35px;border-radius:11px}.month-calendar-kicker{font-size:7px;letter-spacing:.75px}.month-calendar-title h2{font-size:16px}.month-calendar-title p{font-size:8px}.month-calendar-nav{gap:5px}.month-calendar-nav button{width:32px;height:32px;border-radius:9px}.month-weekdays,.month-calendar-grid{gap:4px}.month-weekdays{margin-bottom:4px}.month-weekdays span{font-size:8px;padding:4px 0}.month-calendar-day{min-height:67px;gap:4px;padding:7px 1px 4px;border-radius:8px}.month-calendar-solar{font-size:17px}.month-calendar-lunar{font-size:9px}.month-calendar-shift{padding:3px 3px;font-size:7px;border-radius:4px}.month-calendar-day.today .month-calendar-today-mark{right:4px;top:4px;width:4px;height:4px}.month-calendar-foot{padding-top:9px;font-size:7px}.calendar-legend-swatch{width:6px;height:6px}}
 @media(max-width:390px){.month-calendar-card{padding-left:8px;padding-right:8px}.month-weekdays,.month-calendar-grid{gap:3px}.month-calendar-day{min-height:63px}.month-calendar-solar{font-size:16px}.month-calendar-lunar{font-size:8px}.month-calendar-shift{font-size:6.5px}}
 
+/* Clear route/view transitions for the main /lichca experience. */
+.view-panel{--view-offset:0px;animation:view-panel-in .46s cubic-bezier(.22,.8,.24,1) both;transform-origin:top center;will-change:opacity,transform}
+.view-panel-schedule{--view-offset:-30px}
+.view-panel-manage{--view-offset:30px}
+.login-shell{animation:screen-fade-up .52s cubic-bezier(.22,.8,.24,1) both}
+.auth-loading{animation:screen-fade .3s ease both}
+@keyframes view-panel-in{from{opacity:0;transform:translate3d(var(--view-offset),18px,0) scale(.985)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+@keyframes screen-fade-up{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes screen-fade{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.view-panel,.login-shell,.auth-loading{animation:none!important;transform:none!important;opacity:1!important}}
+
 
 /* Neutral surface foundation shared by the roster views. */
 body{background:#f6f8fb;color:#182230}
