@@ -189,3 +189,50 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:#111
 .month-calendar-day.selected .month-calendar-shift.shift-al{background:var(--shift-al-bg);color:var(--shift-al-fg)}
 .month-calendar-day.selected .month-calendar-shift.shift-bd{background:var(--shift-bd-bg);color:var(--shift-bd-fg)}
 .month-calendar-day.selected .month-calendar-shift.shift-til{background:var(--shift-til-bg);color:var(--shift-til-fg)}
+
+
+/* Local PDF import review and explicit sync confirmation. */
+.pdf-review-card{background:#fff;border:1px solid #e2e2e2;border-radius:10px;padding:16px;margin:14px 0 18px;box-shadow:0 2px 0 #00000008,0 12px 30px #0000000a}
+.pdf-review-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:13px}
+.pdf-review-kicker{display:flex;align-items:center;gap:6px;color:#5a6472;font-size:8px;letter-spacing:.8px;font-weight:700}
+.pdf-review-heading h2{margin:6px 0 3px;font-size:17px;color:#111;letter-spacing:-.3px}
+.pdf-file-name{margin:0;color:#7c8791;font-size:9px;overflow-wrap:anywhere}
+.pdf-close-button{width:31px;height:31px;display:grid;place-items:center;border:1px solid #e5e5e5;border-radius:7px;background:#fff;color:#5d6570;flex:none}
+.pdf-close-button:hover{background:#f4f4f4;color:#111}
+.pdf-privacy-note{display:flex;align-items:center;gap:8px;background:#f3f7f3;border:1px solid #dce9dd;border-radius:8px;padding:9px 11px;color:#46654d;font-size:9px;line-height:1.6}
+.pdf-privacy-note svg{flex:none}
+.pdf-review-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+.pdf-review-summary>div{min-height:57px;padding:9px 10px;border:1px solid #ececec;border-radius:8px;display:flex;flex-direction:column;justify-content:center;gap:3px;background:#fcfcfc}
+.pdf-review-summary b{color:#222;font-size:14px;line-height:1.2;font-variant-numeric:tabular-nums}
+.pdf-review-summary span{color:#818891;font-size:8px}
+.pdf-review-controls{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 10px}
+.pdf-employee-diff{color:#7c8790;font-size:9px}
+.pdf-error,.pdf-warning{display:flex;align-items:flex-start;gap:8px;margin:8px 0;padding:9px 11px;border-radius:8px;font-size:9px;line-height:1.6}
+.pdf-error{background:#fff3f1;border:1px solid #f0d1cc;color:#8e3931}
+.pdf-warning{background:#fff8e9;border:1px solid #f1dfb7;color:#785a18}
+.pdf-error svg,.pdf-warning svg{flex:none;margin-top:1px}
+.pdf-error ul{margin:5px 0 0;padding-left:16px}
+.pdf-error li+li{margin-top:2px}
+.pdf-error-standalone{margin:10px 0}
+.pdf-processing{display:flex;align-items:center;gap:8px;margin:10px 0;padding:10px 12px;border-radius:8px;background:#f5f5f5;color:#5d6570;font-size:10px}
+.pdf-review-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;border-top:1px solid #ededed;border-bottom:1px solid #ededed}
+.pdf-review-actions>span{display:flex;align-items:center;gap:6px;color:#54625a;font-size:9px}
+.pdf-review-actions>div{display:flex;align-items:center;gap:7px;flex:none}
+.pdf-review-actions button{min-height:34px}
+.pdf-review-actions button:disabled,.excel-actions button:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.pdf-preview-caption{padding:10px 1px;color:#78818a;font-size:9px}
+.pdf-preview-table{max-height:calc(100vh - 480px);min-height:300px;border-radius:8px}
+.pdf-preview-table .schedule-sheet th,.pdf-preview-table .schedule-sheet td{height:33px}
+.pdf-preview-table .sheet-select{display:inline-flex;align-items:center;justify-content:center;min-width:48px;padding:0 3px;white-space:nowrap}
+@media(max-width:760px){
+  .pdf-review-card{padding:11px;margin:12px 0 16px}
+  .pdf-review-heading h2{font-size:15px}
+  .pdf-review-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .pdf-review-summary>div{min-height:49px}
+  .pdf-review-controls{align-items:flex-start;flex-direction:column;gap:7px}
+  .pdf-review-actions{align-items:stretch;flex-direction:column}
+  .pdf-review-actions>div{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .pdf-review-actions>div .primary-button{grid-column:1/-1}
+  .pdf-review-actions button{width:100%}
+  .pdf-preview-table{max-height:52vh;min-height:260px}
+}

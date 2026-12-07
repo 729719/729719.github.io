@@ -1,12 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDownToLine, ArrowRight, CalendarDays, Check, ChevronDown, Cloud, FileSpreadsheet, KeyRound, LoaderCircle, LogOut, Search, Upload, Users } from "lucide-react";
 import MonthlyLunarCalendar from "@/components/MonthlyLunarCalendar";
+import PdfRosterPreview from "@/components/PdfRosterPreview";
 import { apiUrl } from "@/lib/api-base";
 import { displayName } from "@/lib/roster-name";
+import { readRosterPdfFile } from "@/lib/read-roster-pdf";
+import { validatePdfPeriod } from "@/lib/roster-pdf";
 
 type Person = { eid: string; name: string; department: string; shifts: string[] };
 type UserRole = "employee" | "manager";
 type ScheduleState = { periodStart: string; roster: Person[]; role?: UserRole };
+type PdfImportPreview = { fileName: string; roster: Person[]; periodStart: string; headerDayNumbers: number[]; errors: string[] };
 const seedPeriod = "2026-11-21";
 const shifts = ["", "0600_9", "0830_9", "1400_9", "2200_9", "RDO", "PH", "AL", "BD", "TIL"];
 const shiftName: Record<string, string> = { "0600_9": "Ca sáng · 06:00–15:00", "0830_9": "Ca ngày · 08:30–17:30", "1400_9": "Ca chiều · 14:00–23:00", "2200_9": "Ca đêm · 22:00–07:00", RDO: "Nghỉ tuần", PH: "Ngày lễ", AL: "Phép năm", BD: "Nghỉ bù", TIL: "Nghỉ TIL", "": "Chưa xếp ca" };
@@ -46,6 +50,10 @@ export default function Home() {
   const [editVersion, setEditVersion] = useState(0);
   const editRevision = useRef(0);
   const fileRef = useRef<HTMLInputElement>(null);
+  const pdfFileRef = useRef<HTMLInputElement>(null);
+  const [pdfPreview, setPdfPreview] = useState<PdfImportPreview | null>(null);
+  const [pdfError, setPdfError] = useState("");
+  const [pdfReading, setPdfReading] = useState(false);
   const days = useMemo(() => dayList(periodStart), [periodStart]);
   const employee = roster.find(p => p.eid === signedIn);
   const dateIndex = Math.max(0, days.findIndex(d => toIso(d) === selectedDate));
@@ -109,12 +117,49 @@ export default function Home() {
   };
   const logout = () => { sessionStorage.removeItem("ca-session-token"); sessionStorage.removeItem("ca-lam-eid"); setSessionToken(""); setSignedIn(""); setRole("employee"); setManagerCode(""); setManagerMode(false); setDirty(false); setRoster([]); setReadyRoster(false); setView("schedule"); };
 
-  const downloadWorkbook = async () => {
+  const writeWorkbook = async (targetRoster: Person[], targetPeriodStart: string) => {
     const XLSX = await import("xlsx");
-    const header = ["Mã nhân viên", "Họ và tên", "Bộ phận", ...days.map(fmtDate)];
-    const rows = roster.map(p => [p.eid, displayName(p.name), deptName(p.department), ...days.map((_, i) => p.shifts[i] || "")]);
-    const ws = XLSX.utils.aoa_to_sheet([header, ...rows]); ws["!cols"] = [{ wch: 16 }, { wch: 26 }, { wch: 20 }, ...days.map(() => ({ wch: 12 }))]; ws["!freeze"] = { xSplit: 3, ySplit: 1 };
-    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "LichCa"); XLSX.writeFile(wb, `Lich-ca-${periodStart}.xlsx`); setStatus("Đã tải workbook Excel");
+    const targetDays = dayList(targetPeriodStart);
+    const header = ["Mã nhân viên", "Họ và tên", "Bộ phận", ...targetDays.map(fmtDate)];
+    const rows = targetRoster.map(p => [p.eid, displayName(p.name), deptName(p.department), ...targetDays.map((_, i) => p.shifts[i] || "")]);
+    const ws = XLSX.utils.aoa_to_sheet([header, ...rows]); ws["!cols"] = [{ wch: 17 }, { wch: 27 }, { wch: 21 }, ...targetDays.map(() => ({ wch: 13 }))];
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "LichCa"); XLSX.writeFile(wb, `Lich-ca-${targetPeriodStart}.xlsx`);
+  };
+  const downloadWorkbook = async () => {
+    await writeWorkbook(roster, periodStart); setStatus("Đã tải workbook Excel");
+  };
+  const downloadPdfWorkbook = async () => {
+    if (!pdfPreview) return;
+    const periodError = validatePdfPeriod(pdfPreview.periodStart, pdfPreview.headerDayNumbers);
+    if (pdfPreview.errors.length || periodError) { setPdfError(periodError || pdfPreview.errors[0]); return; }
+    await writeWorkbook(pdfPreview.roster, pdfPreview.periodStart); setStatus("Đã tải Excel chuyển từ PDF");
+  };
+  const importPdf = async (file?: File) => {
+    if (!file) return;
+    setPdfError(""); setPdfPreview(null); setPdfReading(true);
+    try {
+      const parsed = await readRosterPdfFile(file, periodStart);
+      setPdfPreview({ fileName: file.name, roster: parsed.roster, periodStart: parsed.periodStart, headerDayNumbers: parsed.headerDayNumbers, errors: parsed.errors });
+    } catch (error) {
+      setPdfError(error instanceof Error ? error.message : "Không đọc được PDF lịch.");
+    } finally {
+      setPdfReading(false); if (pdfFileRef.current) pdfFileRef.current.value = "";
+    }
+  };
+  const confirmPdfSync = () => {
+    if (!pdfPreview) return;
+    const periodError = validatePdfPeriod(pdfPreview.periodStart, pdfPreview.headerDayNumbers);
+    if (pdfPreview.errors.length || periodError) { setPdfError(periodError || pdfPreview.errors[0]); return; }
+    if (!pdfPreview.roster.some(person => person.eid === signedIn)) { setPdfError("PDF không có mã nhân viên của quản lý đang đăng nhập; không thể đồng bộ."); return; }
+    const importedIds = new Set(pdfPreview.roster.map(person => person.eid));
+    const currentIds = new Set(roster.map(person => person.eid));
+    const missingCount = roster.filter(person => !importedIds.has(person.eid)).length;
+    const addedCount = pdfPreview.roster.filter(person => !currentIds.has(person.eid)).length;
+    const nextDays = dayList(pdfPreview.periodStart);
+    const message = `Thay lịch hiện tại bằng ${pdfPreview.roster.length} nhân viên từ PDF cho kỳ ${periodLabel(nextDays)}?\n\n${missingCount} mã hiện tại không có trong PDF · ${addedCount} mã mới. Lịch sẽ được gửi lên máy chủ.`;
+    if (!window.confirm(message)) return;
+    setPeriodStart(pdfPreview.periodStart); setRoster(pdfPreview.roster); setSelectedDate(pdfPreview.periodStart); setView("manage");
+    setPdfPreview(null); setPdfError(""); setStatus("Đã xác nhận PDF · đang đồng bộ"); markDirty();
   };
   const importWorkbook = async (file?: File) => {
     if (!file) return;
@@ -162,11 +207,15 @@ export default function Home() {
           <section className="summary-grid"><div className="summary-card personal"><div className="summary-label">CA CỦA BẠN · {fmtDate(activeDate)}</div><div className="personal-row"><div><h2>{shortName[userShift] ?? userShift}</h2><p>{shiftName[userShift] ?? "Chưa xếp ca"}</p></div><span className={`shift-badge ${shiftClass(userShift)}`}>{userShift ? (userShift.endsWith("_9") ? "ĐI LÀM" : userShift === "RDO" ? "NGHỈ" : "TRẠNG THÁI") : "CHƯA XẾP"}</span></div><div className="personal-footer">{displayName(employee.name)}<span>{deptName(employee.department)}</span></div></div><div className="summary-card team"><div className="summary-label">NHÂN SỰ TRONG NGÀY</div><div className="stat-number">{onDuty.length}<small> người đi ca</small></div><div className="team-bars"><span><i className="bar-day" />{countOf("0830_9")} ca ngày</span><span><i className="bar-shift" />{countOf("0600_9") + countOf("1400_9")} ca kíp</span><span><i className="bar-night" />{countOf("2200_9")} ca đêm</span></div></div></section>
           <section className="roster-card"><div className="section-head"><div><h2>Ai đang làm ngày này?</h2><p>Danh sách người đi ca theo bộ phận</p></div><div className="filter-group"><label className="search-field"><Search size={16} /><input placeholder="Tìm nhân viên…" value={search} onChange={e => setSearch(e.target.value)} /></label><select value={department} onChange={e => setDepartment(e.target.value)}><option>Tất cả bộ phận</option>{departments.map(d => <option key={d} value={d}>{deptName(d)}</option>)}</select><select value={shiftFilter} onChange={e => setShiftFilter(e.target.value)}><option>Tất cả ca</option>{shifts.filter(s => /^\d{4}_9$/.test(s)).map(s => <option key={s} value={s}>{shiftName[s]}</option>)}</select></div></div><div className="shift-legend">{["0600_9", "0830_9", "1400_9", "2200_9"].map(s => <span key={s}><i className={shiftClass(s)} />{shiftName[s]}</span>)}</div><div className="people-list">{matching.filter(p => /^\d{4}_9$/.test(p.shifts[dateIndex] || "")).map(p => <div className={`person-row ${p.eid === employee.eid ? "is-self" : ""}`} key={p.eid}><span className="person-avatar">{displayName(p.name).slice(0, 1)}</span><div className="person-name"><b>{displayName(p.name)}{p.eid === employee.eid && <em>BẠN</em>}</b><small>{p.eid} · {deptName(p.department)}</small></div><span className={`person-shift ${shiftClass(p.shifts[dateIndex])}`}>{shortName[p.shifts[dateIndex]]}</span><span className="person-time">{shiftName[p.shifts[dateIndex]]}</span></div>)}{matching.filter(p => /^\d{4}_9$/.test(p.shifts[dateIndex] || "")).length === 0 && <div className="empty-state"><CalendarDays size={24} /><b>Không tìm thấy nhân viên phù hợp</b><span>Thử bỏ bộ lọc hoặc chọn ngày khác.</span></div>}</div><div className="roster-footer">Hiển thị người đi làm · nghỉ/phép không nằm trong danh sách này <span>{matching.filter(p => /^\d{4}_9$/.test(p.shifts[dateIndex] || "")).length} kết quả</span></div></section>
         </> : <>
-          <section className="excel-toolbar"><div className="excel-intro"><div className="excel-symbol"><FileSpreadsheet size={21} /></div><div><b>Workbook lịch ca</b><span>{roster.length} nhân viên · {days.length} ngày · lưu tự động lên máy chủ</span></div></div><div className="excel-actions"><input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" hidden onChange={e => void importWorkbook(e.target.files?.[0])} /><button className="secondary-button" onClick={() => fileRef.current?.click()}><Upload size={16} />Nhập Excel</button><button className="primary-button" onClick={downloadWorkbook}><ArrowDownToLine size={16} />Xuất Excel</button></div></section>
-          <div className="excel-help"><span className="info-dot">i</span><span>Nhập workbook có 3 cột đầu <b>Mã nhân viên · Họ và tên · Bộ phận</b>, tiếp theo là ngày trong kỳ đã chọn. Mã ca: 0600_9, 0830_9, 1400_9, 2200_9, RDO, PH, AL, BD, TIL.</span><button onClick={downloadWorkbook}>Tải mẫu Excel</button></div>
-          <div className="source-warning"><b>Rà soát dữ liệu nguồn trước khi vận hành</b><span>Lịch trích từ PDF vẫn còn sai khác ở tổng ca 08:30; vui lòng đối chiếu và nhập workbook đã xác nhận trước khi dùng làm lịch chính thức.</span></div>
+          <section className="excel-toolbar"><div className="excel-intro"><div className="excel-symbol"><FileSpreadsheet size={21} /></div><div><b>Workbook lịch ca</b><span>{roster.length} nhân viên · {days.length} ngày · lưu tự động lên máy chủ</span></div></div><div className="excel-actions"><input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" hidden onChange={e => void importWorkbook(e.target.files?.[0])} /><button className="secondary-button" onClick={() => fileRef.current?.click()}><Upload size={16} />Nhập Excel</button><input ref={pdfFileRef} type="file" accept=".pdf,application/pdf" hidden onChange={e => void importPdf(e.target.files?.[0])} /><button className="secondary-button" type="button" disabled={pdfReading} onClick={() => pdfFileRef.current?.click()}>{pdfReading ? <LoaderCircle className="loading-spinner" size={16} /> : <FileSpreadsheet size={16} />}{pdfReading ? "Đang đọc PDF…" : "PDF → Excel"}</button><button className="primary-button" onClick={downloadWorkbook}><ArrowDownToLine size={16} />Xuất Excel</button></div></section>
+          <div className="excel-help"><span className="info-dot">i</span><span>PDF mẫu một trang có text layer được đọc trực tiếp trong trình duyệt, không tải lên máy chủ. Bạn xem toàn bộ bảng trước; chỉ bấm xác nhận mới thay lịch trên máy chủ. PDF scan/ảnh chưa hỗ trợ.</span><button onClick={downloadWorkbook}>Tải mẫu Excel</button></div>
+          <div className="source-warning"><b>Rà soát dữ liệu nguồn trước khi vận hành</b><span>Tổng ca 08:30 ở phần tổng hợp cuối PDF mẫu từng lệch so với workbook ở 26/30 ngày. Phần tổng hợp này được bỏ qua; hãy rà soát các ô ca trong bảng xem trước và đối chiếu tổng trước khi xác nhận.</span></div>
+          {pdfError && !pdfPreview && <div className="pdf-error pdf-error-standalone" role="alert">{pdfError}</div>}
+          {pdfReading && <div className="pdf-processing"><LoaderCircle className="loading-spinner" size={17} /> Đang đọc nội dung PDF trên thiết bị…</div>}
+          {pdfPreview ? <PdfRosterPreview fileName={pdfPreview.fileName} roster={pdfPreview.roster} currentRoster={roster} signedInEid={signedIn} periodStart={pdfPreview.periodStart} headerDayNumbers={pdfPreview.headerDayNumbers} errors={pdfPreview.errors} onPeriodStartChange={value => setPdfPreview(current => current ? { ...current, periodStart: value } : current)} onCancel={() => { setPdfPreview(null); setPdfError(""); }} onDownload={() => void downloadPdfWorkbook()} onConfirmSync={confirmPdfSync} /> : <>
           <div className="manage-controls"><label className="search-field"><Search size={16} /><input placeholder="Tìm tên hoặc mã nhân viên…" value={search} onChange={e => setSearch(e.target.value)} /></label><select value={department} onChange={e => setDepartment(e.target.value)}><option>Tất cả bộ phận</option>{departments.map(d => <option key={d} value={d}>{deptName(d)}</option>)}</select><label className="period-edit">Bắt đầu kỳ<input aria-label="Ngày bắt đầu kỳ" type="date" value={periodStart} onChange={e => changePeriod(e.target.value)} /></label><span className="edit-hint"><Check size={15} /> Chỉnh ô ca trực tiếp · tự lưu</span></div>
           <section className="sheet-wrap"><table className="schedule-sheet"><thead><tr><th className="sticky-col sticky-one">Mã NV</th><th className="sticky-col sticky-two">Họ và tên</th><th className="sticky-col sticky-three">Bộ phận</th>{days.map((d, i) => <th key={toIso(d)} className={d.getDay() === 0 || d.getDay() === 6 ? "weekend-head" : ""}><span>{fmtDay(d)}</span><b>{d.getDate()}</b>{i === 0 || d.getDate() === 1 ? <small>{d.toLocaleDateString("vi-VN", { month: "short" })}</small> : null}</th>)}</tr></thead><tbody>{roster.filter(p => (department === "Tất cả bộ phận" || p.department === department) && (!search || `${displayName(p.name)} ${p.eid}`.toLowerCase().includes(search.toLowerCase()))).map(p => <tr key={p.eid}><td className="sticky-col sticky-one code-cell">{p.eid}</td><td className="sticky-col sticky-two name-cell">{displayName(p.name)}</td><td className="sticky-col sticky-three dept-cell">{deptName(p.department)}</td>{days.map((d, i) => <td key={toIso(d)} className={d.getDay() === 0 || d.getDay() === 6 ? "weekend-cell" : ""}><select aria-label={`${displayName(p.name)} ${fmtDate(d)}`} className={`sheet-select ${shiftClass(p.shifts[i] || "")}`} value={p.shifts[i] || ""} onChange={e => updateShift(p.eid, i, e.target.value)}>{shifts.map(s => <option key={s || "empty"} value={s}>{shortName[s] ?? s}</option>)}</select></td>)}</tr>)}</tbody></table></section><div className="sheet-foot"><span>{roster.length} nhân viên · cuộn ngang để xem đủ kỳ</span><span>{isSaving ? "Đang lưu…" : status}</span></div>
+          </>}
         </>}
         <footer className="page-footer"><span>CA LÀM <b>·</b> Chu kỳ 21 → 20</span><span><span className="footer-status" />{status}</span></footer>
       </main>
