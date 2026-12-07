@@ -149,12 +149,13 @@ export function periodStartFromFilename(filename: string, fallback: string) {
     if (!validatePdfPeriod(candidate, getExpectedCycleDays(candidate) ?? [])) return candidate;
   }
 
-  const namedDate = /(?:from)?\s*(\d{1,2})\s*([a-z]{3,9})\s*to\s*\d{1,2}\s*[a-z]{3,9}\s*,?\s*(\d{4})/i.exec(filename);
+  const fallbackYear = /^(\d{4})-\d{2}-\d{2}$/.exec(fallback)?.[1];
+  const namedDate = /(?:from)?\s*(\d{1,2})\s*([a-z]{3,9})\s*to\s*\d{1,2}\s*[a-z]{3,9}\s*,?\s*(\d{2,4})?/i.exec(filename);
   if (namedDate) {
     const day = Number(namedDate[1]);
     const month = ENGLISH_MONTHS[namedDate[2].toLowerCase()];
-    const year = Number(namedDate[3]);
-    if (month && day === 21) return `${year}-${String(month).padStart(2, "0")}-21`;
+    const year = namedDate[3]?.length === 4 ? namedDate[3] : fallbackYear;
+    if (month && day === 21 && year) return `${year}-${String(month).padStart(2, "0")}-21`;
   }
 
   return fallback;

@@ -63,6 +63,7 @@ describe("PDF roster period helpers", () => {
   it("detects a cycle from an English date range in the filename", () => {
     expect(periodStartFromFilename("12.RosterP2from21Novto20Dec,2026.pdf", "2026-10-21")).toBe("2026-11-21");
     expect(periodStartFromFilename("Lich-ca-2026-11-21.xlsx", "2026-10-21")).toBe("2026-11-21");
+    expect(periodStartFromFilename("11.RosterP2from21Octto20Nov,206(1).pdf", "2026-11-21")).toBe("2026-10-21");
   });
 
   it("validates cycle lengths including short February cycles", () => {
