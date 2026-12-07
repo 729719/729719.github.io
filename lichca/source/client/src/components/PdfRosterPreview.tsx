@@ -31,6 +31,9 @@ const departmentNames: Record<string, string> = {
 const shiftLabel: Record<string, string> = {
   "0600_9": "06:00",
   "0830_9": "08:30",
+  "0830_10": "08:30/10h",
+  "1100_9": "11:00",
+  "1200_9": "12:00",
   "1400_9": "14:00",
   "2200_9": "22:00",
   RDO: "RDO",

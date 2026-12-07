@@ -32,6 +32,8 @@ const VALID_SHIFTS = new Set([
   "TIL/AL",
 ]);
 
+const isValidShiftCode = (value: string) => VALID_SHIFTS.has(value) || /^(?:[01]\d|2[0-3])[0-5]\d_\d+$/.test(value);
+
 const DEPARTMENT_BY_LABEL: Record<string, string> = {
   OFFICE: "OFFICE",
   HVAC: "HVAC",
@@ -244,7 +246,7 @@ export function parseRosterPdfItems(items: PositionedTextItem[]): PdfRosterParse
     const shifts = cellParts.map((parts, index) => {
       const value = parts.sort((a, b) => a.x - b.x).map((part) => part.text).join("").replace(/\s+/g, "").trim();
       if (!value) return "";
-      if (!VALID_SHIFTS.has(value)) {
+      if (!isValidShiftCode(value)) {
         errors.push(`Mã ca không được hỗ trợ ở dòng PDF ${roster.length + 1}, ngày thứ ${index + 1}: ${value}.`);
         return "";
       }
