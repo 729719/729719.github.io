@@ -1,0 +1,13 @@
+{
+  "expo": {
+    "name": "Lịch Ca Manager",
+    "slug": "lich-ca-manager",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "scheme": "lichcamanager",
+    "ios": { "supportsTablet": true, "bundleIdentifier": "com.lichca.manager" },
+    "plugins": ["expo-secure-store", "expo-document-picker"],
+    "extra": { "apiBaseUrl": "https://lichca-api.phaivan6593.workers.dev" }
+  }
+}

@@ -1,0 +1,32 @@
+workflows:
+  lichca-manager-ios:
+    name: Lich Ca Manager - iOS unsigned build
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      node: 22
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Install JavaScript dependencies
+        script: |
+          cd lichca/mobile
+          npm ci
+      - name: Generate native iOS project
+        script: |
+          cd lichca/mobile
+          npx expo prebuild --platform ios --clean
+      - name: Build unsigned app and archive
+        script: |
+          cd lichca/mobile/ios
+          xcodebuild -workspace LichCaManager.xcworkspace \
+            -scheme LichCaManager \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build/DerivedData \
+            -archivePath build/LichCaManager.xcarchive \
+            CODE_SIGNING_ALLOWED=NO \
+            archive
+    artifacts:
+      - lichca/mobile/ios/build/DerivedData/Build/Products/Release-iphoneos/*.app
+      - lichca/mobile/ios/build/LichCaManager.xcarchive
