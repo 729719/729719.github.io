@@ -149,12 +149,20 @@ function vitePluginManusDebugCollector(): Plugin {
   };
 }
 
-// Static development and static publishing use the same public-value whitelist
-// as Express. Runtime-only secrets never enter the browser bundle. Express keeps
-// serving this path dynamically when the application server is selected.
+// Keep legacy platform configuration for local/legacy runs only; GitHub Pages
+// must not publish Manus configuration or debug-routing artifacts.
+const isGitHubPagesBuild = process.env.VITE_DEPLOY_TARGET === "github-pages";
+
 function vitePluginPublicPlatformConfig(): Plugin {
   return {
     name: "manus-public-platform-config",
+    transformIndexHtml(html) {
+      if (isGitHubPagesBuild) return html;
+      return {
+        html,
+        tags: [{ tag: "script", attrs: { src: "/api/platform/config.js" }, injectTo: "head" }],
+      };
+    },
     configureServer(server) {
       server.middlewares.use("/api/platform/config.js", (_req, res) => {
         res.setHeader("Content-Type", "application/javascript");
@@ -163,7 +171,15 @@ function vitePluginPublicPlatformConfig(): Plugin {
       });
     },
     generateBundle() {
-      this.emitFile({ type: "asset", fileName: "api/platform/config.js", source: publicPlatformScript() });
+      if (!isGitHubPagesBuild) {
+        this.emitFile({ type: "asset", fileName: "api/platform/config.js", source: publicPlatformScript() });
+      }
+    },
+    closeBundle() {
+      if (!isGitHubPagesBuild) return;
+      const staticOutput = path.join(PROJECT_ROOT, "dist", "public");
+      fs.rmSync(path.join(staticOutput, "manus-routes.json"), { force: true });
+      fs.rmSync(path.join(staticOutput, "__manus__"), { recursive: true, force: true });
     },
   };
 }

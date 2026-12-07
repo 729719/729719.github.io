@@ -1,14 +1,11 @@
-# Lịch ca nhân viên
+# Lịch ca nhân viên — mã nguồn giao diện
 
-React / Express / tRPC / Drizzle starter, adapted from the Sandbox web-db-user template.
+Đây là mã nguồn React/Vite dùng để build frontend tĩnh cho `https://729719.github.io/lichca/`. GitHub Pages không chạy Express hoặc database; build bằng `VITE_DEPLOY_TARGET=github-pages VITE_API_BASE=https://lichca-api.phaivan6593.workers.dev pnpm exec vite build --base=/lichca/`. Cờ target bỏ cấu hình Manus khỏi artifact Pages.
 
-- `pnpm dev`: development server; honors `PORT` (default 3000).
-- `pnpm build` / `pnpm start`: build and serve `dist/index.js` and `dist/public/`.
-- `pnpm db:migrate`: apply checked-in migrations. `pnpm db:push`: generate and apply new schema changes.
-- `pnpm check` / `pnpm test`: types and application tests.
+## Backend đang sử dụng
 
-Start with the Webdev skill's default-template guide. Platform login, storage, payments and service contracts live in its shared references; read the relevant capability before extending its helper.
+API chạy trên Cloudflare Worker `lichca-api`; dữ liệu lịch, phiên đăng nhập, login attempts và revision history nằm trong Cloudflare D1 `lichca-db` qua binding `DB`. Worker source và migration được quản lý tại `../cloudflare/`. API có login, đọc lịch và ghi lịch chỉ dành cho manager; CORS cho origin `https://729719.github.io` và `http://localhost:5173`.
 
-`server/_core/publicConfig.ts` exposes only named public runtime values. Private keys stay server-side. The platform serves managed `/manus-storage/` assets; the application does not register a second proxy.
+Mã quản lý được lưu riêng trong Worker secret `CA_MANAGER_CODE` (32 ký tự), không đặt trong client bundle, file `.env` công khai hoặc GitHub. Dữ liệu roster thật nằm trong D1, không commit vào source.
 
-Platform configuration is readable and editable through `webdev.config`. Default settings are initial values, not enforced constraints. The agent may modify the files, commands and configuration or follow the flexible guide for another stack.
+Các tệp Express/Drizzle trong bản source chỉ phản ánh backend cũ của ứng dụng và không được GitHub Pages dùng làm API. Không triển khai chúng như dịch vụ lịch ca mới.

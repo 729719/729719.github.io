@@ -1,0 +1,10 @@
+name = "lichca-api"
+main = "./worker.js"
+compatibility_date = "2026-12-07"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "lichca-db"
+database_id = "570c02e6-83b0-4d22-9aa0-3316b6403e1b"
+migrations_dir = "./migrations"
