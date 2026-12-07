@@ -1,6 +1,6 @@
 workflows:
   lichca-manager-ios:
-    name: Lich Ca Manager - iOS unsigned build
+    name: Lich Ca Manager - unsigned iOS build for ESign
     max_build_duration: 60
     instance_type: mac_mini_m2
     environment:
@@ -16,7 +16,7 @@ workflows:
         script: |
           cd lichca/mobile
           npx expo prebuild --platform ios --clean
-      - name: Build unsigned app and archive
+      - name: Build unsigned archive
         script: |
           cd lichca/mobile/ios
           xcodebuild -workspace LichCaManager.xcworkspace \
@@ -26,7 +26,17 @@ workflows:
             -derivedDataPath build/DerivedData \
             -archivePath build/LichCaManager.xcarchive \
             CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
             archive
+      - name: Package unsigned IPA for ESign
+        script: |
+          cd lichca/mobile/ios
+          APP_PATH="build/LichCaManager.xcarchive/Products/Applications/LichCaManager.app"
+          test -d "$APP_PATH"
+          mkdir -p build/unsigned-ipa/Payload
+          cp -R "$APP_PATH" build/unsigned-ipa/Payload/
+          (cd build/unsigned-ipa && zip -qry ../LichCaManager-unsigned.ipa Payload)
     artifacts:
-      - lichca/mobile/ios/build/DerivedData/Build/Products/Release-iphoneos/*.app
+      - lichca/mobile/ios/build/LichCaManager-unsigned.ipa
       - lichca/mobile/ios/build/LichCaManager.xcarchive
+      - lichca/mobile/ios/build/DerivedData/Build/Products/Release-iphoneos/*.app
