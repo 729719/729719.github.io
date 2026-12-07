@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDownToLine, ArrowRight, CalendarDays, Check, ChevronDown, Cloud, FileSpreadsheet, KeyRound, LoaderCircle, LogOut, Search, Upload, Users } from "lucide-react";
 import MonthlyLunarCalendar from "@/components/MonthlyLunarCalendar";
+import { apiUrl } from "@/lib/api-base";
 import { displayName } from "@/lib/roster-name";
 
 type Person = { eid: string; name: string; department: string; shifts: string[] };
@@ -55,7 +56,7 @@ export default function Home() {
     const token = initialToken.current;
     if (!token) return;
     let active = true;
-    fetch("/api/schedule", { headers: { Authorization: `Bearer ${token}` } }).then(async r => { if (!r.ok) throw new Error("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại."); return r.json(); }).then((data: ScheduleState) => {
+    fetch(apiUrl("/api/schedule"), { headers: { Authorization: `Bearer ${token}` } }).then(async r => { if (!r.ok) throw new Error("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại."); return r.json(); }).then((data: ScheduleState) => {
       if (!active) return;
       setRoster(data.roster); setPeriodStart(data.periodStart || seedPeriod); setRole(data.role === "manager" ? "manager" : "employee"); setDirty(false); editRevision.current = 0; setEditVersion(0); setReadyRoster(true); setStatus("Đã đồng bộ"); setAuthLoading(false);
     }).catch(() => {
@@ -71,7 +72,7 @@ export default function Home() {
     setIsSaving(true);
     const timer = window.setTimeout(() => {
       const data = { periodStart, roster };
-      fetch("/api/schedule", { method: "PUT", headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` }, body: JSON.stringify(data) })
+      fetch(apiUrl("/api/schedule"), { method: "PUT", headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` }, body: JSON.stringify(data) })
         .then(r => { if (!r.ok) throw new Error("not saved"); setStatus("Đã lưu và đồng bộ"); if (editRevision.current === saveVersion) setDirty(false); })
         .catch(() => setStatus("Chưa đồng bộ · giữ thay đổi trên màn hình này"))
         .finally(() => setIsSaving(false));
@@ -94,7 +95,7 @@ export default function Home() {
   const login = async (e: React.FormEvent) => {
     e.preventDefault(); if (loginLoading) return; setLoginError(""); setLoginLoading(true);
     try {
-      const response = await fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ employeeCode: cleanCode(loginCode), managerCode: managerMode ? managerCode : "" }) });
+      const response = await fetch(apiUrl("/api/login"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ employeeCode: cleanCode(loginCode), managerCode: managerMode ? managerCode : "" }) });
       const result = await response.json();
       if (!response.ok) {
         const message = result.error === "invalid_employee_code" ? "Mã nhân viên không có trong kỳ lịch đang mở." : result.error === "invalid_manager_code" ? "Mã quản trị không đúng." : result.error === "manager_code_not_configured" ? "Quyền quản lý chưa được cấu hình. Vui lòng liên hệ quản trị viên." : "Chưa thể đăng nhập. Vui lòng thử lại.";
