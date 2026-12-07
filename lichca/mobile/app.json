@@ -3,8 +3,14 @@
     "name": "Lịch Ca Manager",
     "slug": "lich-ca-manager",
     "version": "1.0.0",
+    "icon": "./assets/app-icon.png",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/brand-logo.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#ffffff"
+    },
     "scheme": "lichcamanager",
     "ios": { "supportsTablet": true, "bundleIdentifier": "com.lichca.manager" },
     "plugins": ["expo-secure-store", "expo-document-picker"],
