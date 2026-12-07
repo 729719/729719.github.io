@@ -38,6 +38,7 @@ const shiftLabel: Record<string, string> = {
   AL: "AL",
   BD: "BD",
   TIL: "TIL",
+  "TIL/AL": "TIL/AL",
   "": "—",
 };
 

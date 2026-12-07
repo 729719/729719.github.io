@@ -39,6 +39,16 @@ describe("parseRosterPdfItems", () => {
     expect(result.roster[1].shifts.slice(0, 3)).toEqual(["", "0600_9", ""]);
   });
 
+  it("keeps the final day column when an A4 export places it beyond x=438", () => {
+    const items = sampleItems();
+    const finalDay = items.find((entry) => entry.text === "20" && entry.y === 62.4);
+    if (!finalDay) throw new Error("Test fixture is missing day 20");
+    finalDay.x = 438.1;
+    const result = parseRosterPdfItems(items);
+    expect(result.errors).toEqual([]);
+    expect(result.headerDayNumbers).toEqual(dayNumbers);
+  });
+
   it("blocks an unknown code instead of silently importing it", () => {
     const result = parseRosterPdfItems(sampleItems("VAC"));
     expect(result.roster[1].shifts[1]).toBe("");

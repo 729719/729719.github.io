@@ -29,6 +29,7 @@ const VALID_SHIFTS = new Set([
   "AL",
   "BD",
   "TIL",
+  "TIL/AL",
 ]);
 
 const DEPARTMENT_BY_LABEL: Record<string, string> = {
@@ -167,7 +168,9 @@ export function parseRosterPdfItems(items: PositionedTextItem[]): PdfRosterParse
     .map((line) => ({
       line,
       dayItems: line.items
-        .filter((item) => item.x >= 110 && item.x < 438 && /^\d{1,2}$/.test(item.text.trim()))
+        // The final day column can sit just beyond x=438 on A4 exports.
+        // Keep the boundary inside the page so day 20 is not discarded.
+        .filter((item) => item.x >= 110 && item.x < 560 && /^\d{1,2}$/.test(item.text.trim()))
         .sort((a, b) => a.x - b.x),
     }))
     .find(({ dayItems }) => hasRosterDaySequence(dayItems.map((item) => Number(item.text.trim()))));
