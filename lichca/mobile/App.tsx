@@ -166,7 +166,7 @@ function AnimatedCollapsible({ visible, children }: PropsWithChildren<{ visible:
     return () => animation.stop();
   }, [progress, visible]);
   const height = progress.interpolate({ inputRange: [0, 1], outputRange: [0, contentHeight] });
-  return <Animated.View pointerEvents={visible ? 'auto' : 'none'} style={{ height, opacity: progress, overflow: 'hidden' }}><View onLayout={event => { const nextHeight = event.nativeEvent.layout.height; setContentHeight(current => Math.abs(current - nextHeight) > 1 ? nextHeight : current); }}>{children}</View></Animated.View>;
+  return <Animated.View pointerEvents={visible ? 'auto' : 'none'} style={{ height, opacity: progress, overflow: 'hidden', position: 'relative' }}><View collapsable={false} onLayout={event => { const nextHeight = event.nativeEvent.layout.height; setContentHeight(current => Math.abs(current - nextHeight) > 1 ? nextHeight : current); }} style={{ position: 'absolute', top: 0, left: 0, right: 0 }}>{children}</View></Animated.View>;
 }
 
 function RotatingChevron({ expanded, color = '#777' }: { expanded: boolean; color?: string }) {
