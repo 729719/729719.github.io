@@ -25,7 +25,8 @@ const fmtDate = (d: Date) => `${String(d.getDate()).padStart(2, "0")}/${String(d
 const periodLabel = (days: Date[]) => `${fmtDate(days[0])} – ${fmtDate(days[days.length - 1])}/${days[days.length - 1].getFullYear()}`;
 const cleanCode = (value: unknown) => String(value ?? "").trim().replace(/\.0$/, "");
 const shiftClass = (v: string) => `shift-${v.replace(/[^a-zA-Z0-9]/g, "").toLowerCase() || "empty"}`;
-const welcomeNoticeKey = (eid: string) => `ca-welcome-notice-seen:${eid}`;
+const welcomeNoticeKey = (eid: string) => `ca-welcome-notice-v2:${eid}`;
+const guestWelcomeNoticeKey = "ca-welcome-notice-v2:guest";
 const hasSeenWelcomeNotice = (eid: string) => Boolean(eid && localStorage.getItem(welcomeNoticeKey(eid)));
 
 export default function Home() {
@@ -42,7 +43,7 @@ export default function Home() {
   const [managerMode, setManagerMode] = useState(false);
   const [loginError, setLoginError] = useState("");
   const [loginLoading, setLoginLoading] = useState(false);
-  const [showWelcomeNotice, setShowWelcomeNotice] = useState(false);
+  const [showWelcomeNotice, setShowWelcomeNotice] = useState(() => !localStorage.getItem(guestWelcomeNoticeKey));
   const [loadingPhase, setLoadingPhase] = useState<"visible" | "exiting" | "hidden">("visible");
   const [view, setView] = useState<"schedule" | "manage">("schedule");
   const [selectedDate, setSelectedDate] = useState(() => toIso(new Date()));
@@ -199,8 +200,8 @@ export default function Home() {
     finally { if (fileRef.current) fileRef.current.value = ""; }
   };
 
-  const dismissWelcomeNotice = () => { if (signedIn) localStorage.setItem(welcomeNoticeKey(signedIn), "1"); setShowWelcomeNotice(false); };
-  const welcomeNotice = showWelcomeNotice && employee ? <div className="welcome-notice-layer" role="dialog" aria-modal="true" aria-labelledby="welcome-notice-title"><section className="welcome-notice-card"><button type="button" className="welcome-notice-close" aria-label="Đóng thông báo" title="Đóng thông báo" onClick={dismissWelcomeNotice}>×</button><div className="welcome-notice-icon"><CalendarDays size={22} /></div><p className="welcome-notice-kicker">GÓC NHỎ CỦA ANH EM</p><h2 id="welcome-notice-title">Chào anh em!</h2><p className="welcome-notice-lead">Vào xem lịch ca thôi!</p><p>Web nhỏ này được làm ra để anh em kỹ thuật điện tiện xem lịch nhanh hơn mỗi ngày. Chúc mọi người vào ca đúng giờ, làm việc an toàn, phối hợp thuận lợi và tan ca vui vẻ nhé!</p><div className="welcome-notice-tags"><span>Xem nhanh</span><span>Dễ theo dõi</span><span>Làm việc an toàn</span></div><button type="button" className="primary-button welcome-notice-button" onClick={dismissWelcomeNotice}>Mình hiểu rồi, vào xem lịch</button></section></div> : null;
+  const dismissWelcomeNotice = () => { localStorage.setItem(signedIn ? welcomeNoticeKey(signedIn) : guestWelcomeNoticeKey, "1"); setShowWelcomeNotice(false); };
+  const welcomeNotice = showWelcomeNotice ? <div className="welcome-notice-layer" role="dialog" aria-modal="true" aria-labelledby="welcome-notice-title"><section className="welcome-notice-card"><button type="button" className="welcome-notice-close" aria-label="Đóng thông báo" title="Đóng thông báo" onClick={dismissWelcomeNotice}>×</button><div className="welcome-notice-icon"><CalendarDays size={22} /></div><p className="welcome-notice-kicker">GÓC NHỎ CỦA ANH EM</p><h2 id="welcome-notice-title">Chào anh em!</h2><p className="welcome-notice-lead">Vào xem lịch ca thôi!</p><p>Web nhỏ này được làm ra để anh em kỹ thuật điện tiện xem lịch nhanh hơn mỗi ngày. Chúc mọi người vào ca đúng giờ, làm việc an toàn, phối hợp thuận lợi và tan ca vui vẻ nhé!</p><div className="welcome-notice-tags"><span>Xem nhanh</span><span>Dễ theo dõi</span><span>Làm việc an toàn</span></div><button type="button" className="primary-button welcome-notice-button" onClick={dismissWelcomeNotice}>Mình hiểu rồi, vào xem lịch</button></section></div> : null;
 
   if (loadingPhase !== "hidden") return <div className={`auth-loading ${loadingPhase === "exiting" ? "auth-loading-exit" : ""}`}><div className="auth-loading-logo" aria-label="Đang khởi động"><div className="electric-loader"><span className="electric-ring ring-outer" /><span className="electric-ring ring-inner" /><span className="electric-node node-one" /><span className="electric-node node-two" /><span className="electric-node node-three" /><div className="electric-core"><Zap size={30} strokeWidth={2.5} /></div></div></div></div>;
   if (!employee) return <><main className="login-shell">
