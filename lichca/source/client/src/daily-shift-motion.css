@@ -1,0 +1,67 @@
+.daily-shift-card {
+  transition: transform 240ms cubic-bezier(.2,.8,.2,1), border-color 240ms ease, box-shadow 240ms ease;
+}
+
+.daily-shift-card.is-open {
+  border-color: #c8d9ee;
+  box-shadow: 0 12px 28px #1f293712, 0 2px 5px #1f293708;
+  transform: translateY(-1px);
+}
+
+.daily-shift-toggle {
+  transition: background-color 180ms ease, transform 160ms cubic-bezier(.2,.8,.2,1);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.daily-shift-toggle:active {
+  transform: scale(.992);
+}
+
+.daily-shift-chevron {
+  transition: transform 360ms cubic-bezier(.2,.85,.25,1.25), color 180ms ease;
+}
+
+.daily-shift-card.is-open .daily-shift-chevron {
+  color: #1769a9;
+}
+
+.daily-shift-content {
+  transition: grid-template-rows 420ms cubic-bezier(.16,1,.3,1), opacity 300ms ease;
+}
+
+.daily-shift-card.is-open .daily-shift-content {
+  transition: grid-template-rows 420ms cubic-bezier(.16,1,.3,1), opacity 300ms ease;
+}
+
+.daily-shift-card.is-open .daily-shift-person {
+  animation: daily-shift-person-enter 260ms cubic-bezier(.2,.8,.2,1) both;
+}
+
+.daily-shift-card.is-open .daily-shift-person:nth-child(2) { animation-delay: 12ms; }
+.daily-shift-card.is-open .daily-shift-person:nth-child(3) { animation-delay: 24ms; }
+.daily-shift-card.is-open .daily-shift-person:nth-child(4) { animation-delay: 36ms; }
+.daily-shift-card.is-open .daily-shift-person:nth-child(5) { animation-delay: 48ms; }
+.daily-shift-card.is-open .daily-shift-person:nth-child(6) { animation-delay: 60ms; }
+.daily-shift-card.is-open .daily-shift-person:nth-child(7) { animation-delay: 72ms; }
+.daily-shift-card.is-open .daily-shift-person:nth-child(8) { animation-delay: 84ms; }
+.daily-shift-card.is-open .daily-shift-person:nth-child(9) { animation-delay: 96ms; }
+.daily-shift-card.is-open .daily-shift-person:nth-child(10) { animation-delay: 108ms; }
+.daily-shift-card.is-open .daily-shift-person:nth-child(11) { animation-delay: 120ms; }
+.daily-shift-card.is-open .daily-shift-person:nth-child(n+12) { animation-delay: 132ms; }
+
+@keyframes daily-shift-person-enter {
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .daily-shift-card,
+  .daily-shift-toggle,
+  .daily-shift-chevron,
+  .daily-shift-content,
+  .daily-shift-card.is-open .daily-shift-person {
+    transition: none !important;
+    animation: none !important;
+    transform: none !important;
+  }
+}

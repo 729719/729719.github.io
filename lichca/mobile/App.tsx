@@ -11,8 +11,8 @@ const API = 'https://lichca-api.phaivan6593.workers.dev';
 const TOKEN_KEY = 'lichca-manager-token';
 const CODES = ['', '0600_9', '0830_9', '1400_9', '2200_9', 'RDO', 'PH', 'AL', 'BD', 'TIL'];
 const SHIFT_GROUPS = [
+  { code: '0830_9', title: 'Ca hành chính', time: '08:30', color: '#e7efff' },
   { code: '0600_9', title: 'Ca 1', time: '06:00', color: '#dff2e8' },
-  { code: '0830_9', title: 'Ca 2', time: '08:30', color: '#e7efff' },
   { code: '1400_9', title: 'Ca 3', time: '14:00', color: '#fff0d8' },
   { code: '2200_9', title: 'Ca 4', time: '22:00', color: '#eee8ff' },
 ];
