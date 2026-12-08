@@ -25,6 +25,8 @@ const fmtDate = (d: Date) => `${String(d.getDate()).padStart(2, "0")}/${String(d
 const periodLabel = (days: Date[]) => `${fmtDate(days[0])} – ${fmtDate(days[days.length - 1])}/${days[days.length - 1].getFullYear()}`;
 const cleanCode = (value: unknown) => String(value ?? "").trim().replace(/\.0$/, "");
 const shiftClass = (v: string) => `shift-${v.replace(/[^a-zA-Z0-9]/g, "").toLowerCase() || "empty"}`;
+const welcomeNoticeKey = (eid: string) => `ca-welcome-notice-seen:${eid}`;
+const hasSeenWelcomeNotice = (eid: string) => Boolean(eid && localStorage.getItem(welcomeNoticeKey(eid)));
 
 export default function Home() {
   const [roster, setRoster] = useState<Person[]>([]);
@@ -40,7 +42,7 @@ export default function Home() {
   const [managerMode, setManagerMode] = useState(false);
   const [loginError, setLoginError] = useState("");
   const [loginLoading, setLoginLoading] = useState(false);
-  const [showWelcomeNotice, setShowWelcomeNotice] = useState(true);
+  const [showWelcomeNotice, setShowWelcomeNotice] = useState(false);
   const [loadingPhase, setLoadingPhase] = useState<"visible" | "exiting" | "hidden">("visible");
   const [view, setView] = useState<"schedule" | "manage">("schedule");
   const [selectedDate, setSelectedDate] = useState(() => toIso(new Date()));
@@ -72,7 +74,7 @@ export default function Home() {
     let active = true;
     fetch(apiUrl("/api/schedule"), { headers: { Authorization: `Bearer ${token}` } }).then(async r => { if (!r.ok) throw new Error("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại."); return r.json(); }).then((data: ScheduleState) => {
       if (!active) return;
-      setRoster(data.roster); setPeriodStart(data.periodStart || seedPeriod); setRole(data.role === "manager" ? "manager" : "employee"); setDirty(false); editRevision.current = 0; setEditVersion(0); setReadyRoster(true); setStatus("Đã đồng bộ"); setAuthLoading(false);
+      setRoster(data.roster); setPeriodStart(data.periodStart || seedPeriod); setRole(data.role === "manager" ? "manager" : "employee"); setDirty(false); editRevision.current = 0; setEditVersion(0); setReadyRoster(true); setStatus("Đã đồng bộ"); setShowWelcomeNotice(!hasSeenWelcomeNotice(signedIn)); setAuthLoading(false);
     }).catch(() => {
       if (!active) return;
       sessionStorage.removeItem("ca-session-token"); sessionStorage.removeItem("ca-lam-eid"); setSessionToken(""); setSignedIn(""); setRole("employee"); setLoginError("Phiên đăng nhập đã hết hạn. Vui lòng nhập lại mã nhân viên."); setAuthLoading(false);
@@ -127,7 +129,8 @@ export default function Home() {
       }
       const data = result.schedule as ScheduleState;
       sessionStorage.setItem("ca-session-token", result.token); sessionStorage.setItem("ca-lam-eid", cleanCode(loginCode));
-      setSessionToken(result.token); setSignedIn(cleanCode(loginCode)); setRole(result.role === "manager" ? "manager" : "employee"); setManagerCode(""); setDirty(false); editRevision.current = 0; setEditVersion(0); setRoster(data.roster); setPeriodStart(data.periodStart || seedPeriod); setReadyRoster(true); setStatus("Đã đồng bộ lịch");
+      const employeeId = cleanCode(loginCode);
+      setSessionToken(result.token); setSignedIn(employeeId); setRole(result.role === "manager" ? "manager" : "employee"); setManagerCode(""); setDirty(false); editRevision.current = 0; setEditVersion(0); setRoster(data.roster); setPeriodStart(data.periodStart || seedPeriod); setReadyRoster(true); setShowWelcomeNotice(!hasSeenWelcomeNotice(employeeId)); setStatus("Đã đồng bộ lịch");
     } catch (error) { setLoginError(error instanceof Error ? error.message : "Không thể kết nối máy chủ."); }
     finally { setLoginLoading(false); }
   };
@@ -196,7 +199,8 @@ export default function Home() {
     finally { if (fileRef.current) fileRef.current.value = ""; }
   };
 
-  const welcomeNotice = showWelcomeNotice ? <div className="welcome-notice-layer" role="dialog" aria-modal="true" aria-labelledby="welcome-notice-title"><section className="welcome-notice-card"><button type="button" className="welcome-notice-close" aria-label="Đóng thông báo" title="Đóng thông báo" onClick={() => setShowWelcomeNotice(false)}>×</button><div className="welcome-notice-icon"><CalendarDays size={22} /></div><p className="welcome-notice-kicker">LỜI NHẮN NHỎ</p><h2 id="welcome-notice-title">Chào anh em!</h2><p>Web này được làm ra chỉ để mọi người tiện xem lịch ca mỗi ngày. Chúc anh em vào ca đúng giờ, làm việc vui vẻ và tan ca an toàn nhé!</p><button type="button" className="primary-button welcome-notice-button" onClick={() => setShowWelcomeNotice(false)}>Đã đọc, vào xem lịch</button></section></div> : null;
+  const dismissWelcomeNotice = () => { if (signedIn) localStorage.setItem(welcomeNoticeKey(signedIn), "1"); setShowWelcomeNotice(false); };
+  const welcomeNotice = showWelcomeNotice && employee ? <div className="welcome-notice-layer" role="dialog" aria-modal="true" aria-labelledby="welcome-notice-title"><section className="welcome-notice-card"><button type="button" className="welcome-notice-close" aria-label="Đóng thông báo" title="Đóng thông báo" onClick={dismissWelcomeNotice}>×</button><div className="welcome-notice-icon"><CalendarDays size={22} /></div><p className="welcome-notice-kicker">LỜI NHẮN NHỎ</p><h2 id="welcome-notice-title">Chào anh em!</h2><p>Web này được làm ra chỉ để mọi người tiện xem lịch ca mỗi ngày. Chúc anh em vào ca đúng giờ, làm việc vui vẻ và tan ca an toàn nhé!</p><button type="button" className="primary-button welcome-notice-button" onClick={dismissWelcomeNotice}>Đã đọc, vào xem lịch</button></section></div> : null;
 
   if (loadingPhase !== "hidden") return <div className={`auth-loading ${loadingPhase === "exiting" ? "auth-loading-exit" : ""}`}><div className="auth-loading-card"><div className="brand-mark"><CalendarDays size={24} /></div><div className="loading-orbit"><LoaderCircle className="loading-spinner auth-spinner" size={22} /></div><p className="loading-title">Đang chuẩn bị lịch cho anh em…</p><span>Lịch ca sắp sẵn sàng rồi, chờ mình một chút nhé</span><p className="loading-message">Chào anh em! Web nhỏ này làm ra chỉ để mọi người tiện xem lịch ca mỗi ngày. Chúc anh em vào ca đúng giờ, làm việc vui vẻ và tan ca thật chill nhé!</p><div className="loading-skeleton"><i /><i /><i /></div></div></div>;
   if (!employee) return <><main className="login-shell">
