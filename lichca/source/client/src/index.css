@@ -279,3 +279,6 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:#111
 @keyframes auth-loading-fade-out{to{opacity:0}}
 @keyframes auth-loading-card-out{to{opacity:0;transform:translateY(-8px) scale(.98)}}
 @media(prefers-reduced-motion:reduce){.auth-loading-exit,.auth-loading-exit .auth-loading-card{animation:none;opacity:0}}
+.auth-loading-logo{animation:app-logo-breathe 1.2s ease-in-out infinite}.auth-loading-logo .brand-mark{width:64px;height:64px;border-radius:19px;background:linear-gradient(145deg,#0081f2,#176bd0);box-shadow:0 12px 28px #0081f23d}
+@keyframes app-logo-breathe{0%,100%{opacity:.82;transform:scale(.97)}50%{opacity:1;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.auth-loading-logo{animation:none}}
