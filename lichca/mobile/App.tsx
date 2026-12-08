@@ -171,6 +171,7 @@ function AppContent() {
   const [selectedDate, setSelectedDate] = useState('');
   const [today, setToday] = useState(() => new Date());
   const [toolMenuVisible, setToolMenuVisible] = useState(false);
+  const [collapsedShifts, setCollapsedShifts] = useState<Record<string, boolean>>({});
 
   const loadSchedule = useCallback(async (savedToken: string) => {
     const data = await req('/api/schedule', savedToken) as ApiSchedule;
@@ -374,9 +375,10 @@ function AppContent() {
       <View style={shiftSummaryStyles.cards}>
         {SHIFT_GROUPS.map(group => {
           const people = filtered.filter(person => person.shifts[selectedDayIndex] === group.code);
+          const collapsed = !!collapsedShifts[group.code];
           return <View key={group.code} style={[shiftSummaryStyles.card, { borderLeftColor: group.color }]}>
-            <View style={shiftSummaryStyles.cardHeader}><View style={[shiftSummaryStyles.marker, { backgroundColor: group.color }]} /><View style={shiftSummaryStyles.cardTitleWrap}><Text style={shiftSummaryStyles.cardTitle}>{group.title}</Text><Text style={shiftSummaryStyles.cardTime}>{group.time} · {group.code}</Text></View><Text style={shiftSummaryStyles.count}>{people.length} người</Text></View>
-            {people.length ? <View style={shiftSummaryStyles.peopleList}>{people.map((person, index) => <Pressable key={person.eid} onPress={() => setEdit(person)} style={[shiftSummaryStyles.employeeRow, index === people.length - 1 && shiftSummaryStyles.employeeRowLast]}><View style={shiftSummaryStyles.employeeText}><Text numberOfLines={1} style={shiftSummaryStyles.employeeName}>{person.name}</Text><Text numberOfLines={1} style={shiftSummaryStyles.employeeDepartment}>{person.department || person.eid}</Text></View><Ionicons name="chevron-forward" size={16} color="#aaa" /></Pressable>)}</View> : <Text style={shiftSummaryStyles.noPeople}>Chưa có nhân viên trong ca này</Text>}
+            <Pressable onPress={() => setCollapsedShifts(current => ({ ...current, [group.code]: !current[group.code] }))} style={shiftSummaryStyles.cardHeader} accessibilityRole="button" accessibilityLabel={`${collapsed ? 'Hiện' : 'Ẩn'} danh sách ${group.title}`} accessibilityState={{ expanded: !collapsed }}><View style={[shiftSummaryStyles.marker, { backgroundColor: group.color }]} /><View style={shiftSummaryStyles.cardTitleWrap}><Text style={shiftSummaryStyles.cardTitle}>{group.title}</Text><Text style={shiftSummaryStyles.cardTime}>{group.time} · {group.code}</Text></View><Text style={shiftSummaryStyles.count}>{people.length} người</Text><Ionicons style={shiftSummaryStyles.collapseIcon} name={collapsed ? 'chevron-down' : 'chevron-up'} size={17} color="#777" /></Pressable>
+            {!collapsed && (people.length ? <View style={shiftSummaryStyles.peopleList}>{people.map((person, index) => <Pressable key={person.eid} onPress={() => setEdit(person)} style={[shiftSummaryStyles.employeeRow, index === people.length - 1 && shiftSummaryStyles.employeeRowLast]}><View style={shiftSummaryStyles.employeeText}><Text numberOfLines={1} style={shiftSummaryStyles.employeeName}>{person.name}</Text><Text numberOfLines={1} style={shiftSummaryStyles.employeeDepartment}>{person.department || person.eid}</Text></View><Ionicons name="chevron-forward" size={16} color="#aaa" /></Pressable>)}</View> : <Text style={shiftSummaryStyles.noPeople}>Chưa có nhân viên trong ca này</Text>)}
           </View>;
         })}
       </View>
@@ -429,6 +431,7 @@ const shiftSummaryStyles = StyleSheet.create({
   cardTitle: { color: '#171717', fontSize: 14, fontWeight: '800' },
   cardTime: { color: '#888', fontSize: 10, marginTop: 2 },
   count: { overflow: 'hidden', borderRadius: 12, backgroundColor: '#f3f4f6', color: '#333', textAlign: 'center', fontSize: 11, fontWeight: '700', paddingHorizontal: 9, paddingVertical: 6 },
+  collapseIcon: { marginLeft: 7 },
   peopleList: { marginTop: 7, marginLeft: 20 },
   employeeRow: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 7, borderBottomWidth: 1, borderBottomColor: '#f0f0f0' },
   employeeRowLast: { borderBottomWidth: 0 },
