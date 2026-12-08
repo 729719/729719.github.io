@@ -247,3 +247,23 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:#111
   .pdf-review-actions button{width:100%}
   .pdf-preview-table{max-height:52vh;min-height:260px}
 }
+
+/* Friendly loading and welcome copy for the schedule portal. */
+.auth-loading-card{width:min(390px,calc(100% - 34px));padding:31px 26px 25px;text-align:center;display:flex;align-items:center;flex-direction:column;gap:10px;background:rgba(255,255,255,.92);border:1px solid #e4edf7;border-radius:22px;box-shadow:0 18px 55px #1f293714;backdrop-filter:blur(14px)}
+.auth-loading-card .brand-mark{margin-bottom:2px;background:linear-gradient(145deg,#0081f2,#176bd0);box-shadow:0 10px 22px #0081f238;animation:loading-float 2.2s ease-in-out infinite}
+.loading-orbit{width:44px;height:44px;display:grid;place-items:center;border:1px solid #cfe2f8;border-radius:50%;background:#f5f9ff;color:#0969da;animation:loading-orbit 1.5s linear infinite}
+.auth-loading-card .auth-spinner{animation:loading-spin 1s linear infinite}
+.auth-loading-card .loading-title{margin:1px 0 0;color:#263c54;font-size:14px;font-weight:700}
+.auth-loading-card>span{color:#81909c;font-size:10px}
+.loading-message{max-width:290px;margin:3px 0 0;color:#5b7390;font-size:10px;line-height:1.65}
+.loading-skeleton{width:min(250px,100%);display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.loading-skeleton i{height:7px;border-radius:99px;background:linear-gradient(90deg,#eaf2fb 15%,#d6e8fb 50%,#eaf2fb 85%);background-size:220% 100%;animation:loading-shimmer 1.5s ease-in-out infinite}
+.loading-skeleton i:nth-child(2){width:82%;align-self:center;animation-delay:.12s}.loading-skeleton i:nth-child(3){width:62%;align-self:center;animation-delay:.24s}
+.welcome-note{display:flex;align-items:flex-start;gap:9px;margin:0 0 21px;padding:11px 12px;background:#f4f8fd;border:1px solid #e2edf8;border-radius:12px;color:#58728e}
+.welcome-note>span{color:#1680e8;font-size:16px;line-height:1.1}.welcome-note p{margin:0;font-size:10px;line-height:1.65}
+@keyframes loading-float{50%{transform:translateY(-4px)}}
+@keyframes loading-spin{to{transform:rotate(360deg)}}
+@keyframes loading-orbit{to{transform:rotate(360deg)}}
+@keyframes loading-shimmer{0%,100%{background-position:100% 0}50%{background-position:0 0}}
+@media(max-width:760px){.auth-loading-card{padding:27px 20px 22px;border-radius:19px}.welcome-note{margin-bottom:18px}.welcome-note p{font-size:9px}}
+@media(prefers-reduced-motion:reduce){.auth-loading-card .brand-mark,.loading-orbit,.auth-loading-card .auth-spinner,.loading-skeleton i{animation:none!important}}
