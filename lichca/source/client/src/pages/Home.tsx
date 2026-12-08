@@ -40,6 +40,7 @@ export default function Home() {
   const [managerMode, setManagerMode] = useState(false);
   const [loginError, setLoginError] = useState("");
   const [loginLoading, setLoginLoading] = useState(false);
+  const [showWelcomeNotice, setShowWelcomeNotice] = useState(true);
   const [view, setView] = useState<"schedule" | "manage">("schedule");
   const [selectedDate, setSelectedDate] = useState(() => toIso(new Date()));
   const [department, setDepartment] = useState("Tất cả bộ phận");
@@ -181,8 +182,10 @@ export default function Home() {
     finally { if (fileRef.current) fileRef.current.value = ""; }
   };
 
+  const welcomeNotice = showWelcomeNotice ? <div className="welcome-notice-layer" role="dialog" aria-modal="true" aria-labelledby="welcome-notice-title"><section className="welcome-notice-card"><button type="button" className="welcome-notice-close" aria-label="Đóng thông báo" title="Đóng thông báo" onClick={() => setShowWelcomeNotice(false)}>×</button><div className="welcome-notice-icon"><CalendarDays size={22} /></div><p className="welcome-notice-kicker">LỜI NHẮN NHỎ</p><h2 id="welcome-notice-title">Chào anh em!</h2><p>Web này được làm ra chỉ để mọi người tiện xem lịch ca mỗi ngày. Chúc anh em vào ca đúng giờ, làm việc vui vẻ và tan ca an toàn nhé!</p><button type="button" className="primary-button welcome-notice-button" onClick={() => setShowWelcomeNotice(false)}>Đã đọc, vào xem lịch</button></section></div> : null;
+
   if (authLoading) return <div className="auth-loading"><div className="auth-loading-card"><div className="brand-mark"><CalendarDays size={24} /></div><div className="loading-orbit"><LoaderCircle className="loading-spinner auth-spinner" size={22} /></div><p className="loading-title">Đang chuẩn bị lịch cho anh em…</p><span>Lịch ca sắp sẵn sàng rồi, chờ mình một chút nhé</span><p className="loading-message">Chào anh em! Web nhỏ này làm ra chỉ để mọi người tiện xem lịch ca mỗi ngày. Chúc anh em vào ca đúng giờ, làm việc vui vẻ và tan ca thật chill nhé!</p><div className="loading-skeleton"><i /><i /><i /></div></div></div>;
-  if (!employee) return <main className="login-shell">
+  if (!employee) return <><main className="login-shell">
     <section className="login-card">
       <div className="brand-mark"><CalendarDays size={24} strokeWidth={2.4} /></div>
       <p className="eyebrow">CỔNG THÔNG TIN NHÂN VIÊN</p>
@@ -195,9 +198,9 @@ export default function Home() {
       <p className="login-note">Mã nhân viên là mã truy cập đơn giản, không thay thế mật khẩu hoặc OTP.</p>
     </section>
     <div className="login-aside"><div className="aside-kicker">SHIFT ROSTER · 76 NHÂN VIÊN</div><div className="aside-graphic"><div className="graphic-orbit orbit-one" /><div className="graphic-orbit orbit-two" /><div className="graphic-core"><CalendarDays size={45} /></div><span className="graphic-pill pill-a">06:00</span><span className="graphic-pill pill-b">08:30</span><span className="graphic-pill pill-c">14:00</span><span className="graphic-pill pill-d">22:00</span></div><p>Một nơi để xem nhanh<br />ai đang làm ca nào.</p></div>
-  </main>;
+  </main>{welcomeNotice}</>;
 
-  return <div className="app-shell">
+  return <><div className="app-shell">
     <header className="topbar"><div className="top-brand"><div className="brand-mark small"><CalendarDays size={19} /></div><div><strong>Ca làm</strong><span>ĐIỀU PHỐI LỊCH NHÂN SỰ</span></div></div><div className="top-actions"><span className={`sync-indicator ${isSaving ? "saving" : ""}`}><span className="status-dot" />{status}</span><div className="user-badge"><span className="avatar">{displayName(employee.name).slice(0, 1)}</span><div><b>{displayName(employee.name)}</b><small>{employee.eid} · {role === "manager" ? "QUẢN LÝ" : "NHÂN VIÊN"}</small></div></div><button className="icon-button" aria-label="Đăng xuất" title="Đăng xuất" onClick={logout}><LogOut size={17} /></button></div></header>
     <div className="main-layout">
       <aside className="side-nav"><p className="nav-label">KHÔNG GIAN LÀM VIỆC</p><button className={`nav-item ${view === "schedule" ? "active" : ""}`} onClick={() => setView("schedule")}><CalendarDays size={18} />Lịch tháng</button>{role === "manager" && <button className={`nav-item ${view === "manage" ? "active" : ""}`} onClick={() => setView("manage")}><FileSpreadsheet size={18} />Quản lý & Excel<span className="nav-count">{roster.length}</span></button>}<div className="nav-footer"><div className="period-mini"><span>KỲ LỊCH HIỆN TẠI</span><b>{periodLabel(days)}</b><small>{days.length} ngày · 21 → 20</small></div><div className="private-note"><Cloud size={15} /> Dữ liệu được lưu tự động</div></div></aside>
@@ -224,5 +227,5 @@ export default function Home() {
         <footer className="page-footer"><span>CA LÀM <b>·</b> Chu kỳ 21 → 20</span><span><span className="footer-status" />{status}</span></footer>
       </main>
     </div>
-  </div>;
+  </div>{welcomeNotice}</>;
 }
