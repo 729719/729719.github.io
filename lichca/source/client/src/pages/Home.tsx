@@ -35,6 +35,7 @@ export default function Home() {
   const [periodStart, setPeriodStart] = useState(seedPeriod);
   const [readyRoster, setReadyRoster] = useState(false);
   const initialToken = useRef(sessionStorage.getItem("ca-session-token") ?? "");
+  const loadingStartedAt = useRef(Date.now());
   const [sessionToken, setSessionToken] = useState(initialToken.current);
   const [authLoading, setAuthLoading] = useState(true);
   const [signedIn, setSignedIn] = useState(() => sessionStorage.getItem("ca-lam-eid") ?? "");
@@ -68,20 +69,24 @@ export default function Home() {
   const dateIndex = Math.max(0, days.findIndex(d => toIso(d) === selectedDate));
   const activeDate = days[dateIndex] ?? days[0];
   const departments = useMemo(() => [...new Set(roster.map(p => p.department))], [roster]);
+  const finishAuthLoading = () => {
+    const remaining = Math.max(0, 2000 - (Date.now() - loadingStartedAt.current));
+    window.setTimeout(() => setAuthLoading(false), remaining);
+  };
 
   useEffect(() => {
     const token = initialToken.current;
     if (!token) {
-      const timer = window.setTimeout(() => setAuthLoading(false), 900);
+      const timer = window.setTimeout(finishAuthLoading, Math.max(0, 2000 - (Date.now() - loadingStartedAt.current)));
       return () => window.clearTimeout(timer);
     }
     let active = true;
     fetch(apiUrl("/api/schedule"), { headers: { Authorization: `Bearer ${token}` } }).then(async r => { if (!r.ok) throw new Error("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại."); return r.json(); }).then((data: ScheduleState) => {
       if (!active) return;
-      setRoster(data.roster); setPeriodStart(data.periodStart || seedPeriod); setRole(data.role === "manager" ? "manager" : "employee"); setDirty(false); editRevision.current = 0; setEditVersion(0); setReadyRoster(true); setStatus("Đã đồng bộ"); setShowWelcomeNotice(!hasSeenWelcomeNotice(signedIn)); setAuthLoading(false);
+      setRoster(data.roster); setPeriodStart(data.periodStart || seedPeriod); setRole(data.role === "manager" ? "manager" : "employee"); setDirty(false); editRevision.current = 0; setEditVersion(0); setReadyRoster(true); setStatus("Đã đồng bộ"); setShowWelcomeNotice(!hasSeenWelcomeNotice(signedIn)); finishAuthLoading();
     }).catch(() => {
       if (!active) return;
-      sessionStorage.removeItem("ca-session-token"); sessionStorage.removeItem("ca-lam-eid"); setSessionToken(""); setSignedIn(""); setRole("employee"); setLoginError("Phiên đăng nhập đã hết hạn. Vui lòng nhập lại mã nhân viên."); setAuthLoading(false);
+      sessionStorage.removeItem("ca-session-token"); sessionStorage.removeItem("ca-lam-eid"); setSessionToken(""); setSignedIn(""); setRole("employee"); setLoginError("Phiên đăng nhập đã hết hạn. Vui lòng nhập lại mã nhân viên."); finishAuthLoading();
     });
     return () => { active = false; };
   }, []);
