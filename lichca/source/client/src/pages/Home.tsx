@@ -41,6 +41,7 @@ export default function Home() {
   const [loginError, setLoginError] = useState("");
   const [loginLoading, setLoginLoading] = useState(false);
   const [showWelcomeNotice, setShowWelcomeNotice] = useState(true);
+  const [loadingPhase, setLoadingPhase] = useState<"visible" | "exiting" | "hidden">("visible");
   const [view, setView] = useState<"schedule" | "manage">("schedule");
   const [selectedDate, setSelectedDate] = useState(() => toIso(new Date()));
   const [department, setDepartment] = useState("Tất cả bộ phận");
@@ -78,6 +79,16 @@ export default function Home() {
     });
     return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    if (authLoading) {
+      setLoadingPhase("visible");
+      return;
+    }
+    setLoadingPhase("exiting");
+    const timer = window.setTimeout(() => setLoadingPhase("hidden"), 380);
+    return () => window.clearTimeout(timer);
+  }, [authLoading]);
 
   useEffect(() => {
     if (!readyRoster || !sessionToken || role !== "manager" || !dirty || !roster.length) return;
@@ -187,7 +198,7 @@ export default function Home() {
 
   const welcomeNotice = showWelcomeNotice ? <div className="welcome-notice-layer" role="dialog" aria-modal="true" aria-labelledby="welcome-notice-title"><section className="welcome-notice-card"><button type="button" className="welcome-notice-close" aria-label="Đóng thông báo" title="Đóng thông báo" onClick={() => setShowWelcomeNotice(false)}>×</button><div className="welcome-notice-icon"><CalendarDays size={22} /></div><p className="welcome-notice-kicker">LỜI NHẮN NHỎ</p><h2 id="welcome-notice-title">Chào anh em!</h2><p>Web này được làm ra chỉ để mọi người tiện xem lịch ca mỗi ngày. Chúc anh em vào ca đúng giờ, làm việc vui vẻ và tan ca an toàn nhé!</p><button type="button" className="primary-button welcome-notice-button" onClick={() => setShowWelcomeNotice(false)}>Đã đọc, vào xem lịch</button></section></div> : null;
 
-  if (authLoading) return <div className="auth-loading"><div className="auth-loading-card"><div className="brand-mark"><CalendarDays size={24} /></div><div className="loading-orbit"><LoaderCircle className="loading-spinner auth-spinner" size={22} /></div><p className="loading-title">Đang chuẩn bị lịch cho anh em…</p><span>Lịch ca sắp sẵn sàng rồi, chờ mình một chút nhé</span><p className="loading-message">Chào anh em! Web nhỏ này làm ra chỉ để mọi người tiện xem lịch ca mỗi ngày. Chúc anh em vào ca đúng giờ, làm việc vui vẻ và tan ca thật chill nhé!</p><div className="loading-skeleton"><i /><i /><i /></div></div></div>;
+  if (loadingPhase !== "hidden") return <div className={`auth-loading ${loadingPhase === "exiting" ? "auth-loading-exit" : ""}`}><div className="auth-loading-card"><div className="brand-mark"><CalendarDays size={24} /></div><div className="loading-orbit"><LoaderCircle className="loading-spinner auth-spinner" size={22} /></div><p className="loading-title">Đang chuẩn bị lịch cho anh em…</p><span>Lịch ca sắp sẵn sàng rồi, chờ mình một chút nhé</span><p className="loading-message">Chào anh em! Web nhỏ này làm ra chỉ để mọi người tiện xem lịch ca mỗi ngày. Chúc anh em vào ca đúng giờ, làm việc vui vẻ và tan ca thật chill nhé!</p><div className="loading-skeleton"><i /><i /><i /></div></div></div>;
   if (!employee) return <><main className="login-shell">
     <section className="login-card">
       <div className="brand-mark"><CalendarDays size={24} strokeWidth={2.4} /></div>
