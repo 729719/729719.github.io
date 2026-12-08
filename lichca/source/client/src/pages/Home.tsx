@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDownToLine, ArrowRight, CalendarDays, Check, ChevronDown, Cloud, FileSpreadsheet, KeyRound, LoaderCircle, LogOut, Search, Upload, Users } from "lucide-react";
+import { ArrowDownToLine, ArrowRight, CalendarDays, Check, ChevronDown, Cloud, FileSpreadsheet, KeyRound, LoaderCircle, LogOut, Search, Upload, Users, Zap } from "lucide-react";
 import MonthlyLunarCalendar from "@/components/MonthlyLunarCalendar";
 import PdfRosterPreview from "@/components/PdfRosterPreview";
 import { apiUrl } from "@/lib/api-base";
@@ -202,7 +202,7 @@ export default function Home() {
   const dismissWelcomeNotice = () => { if (signedIn) localStorage.setItem(welcomeNoticeKey(signedIn), "1"); setShowWelcomeNotice(false); };
   const welcomeNotice = showWelcomeNotice && employee ? <div className="welcome-notice-layer" role="dialog" aria-modal="true" aria-labelledby="welcome-notice-title"><section className="welcome-notice-card"><button type="button" className="welcome-notice-close" aria-label="Đóng thông báo" title="Đóng thông báo" onClick={dismissWelcomeNotice}>×</button><div className="welcome-notice-icon"><CalendarDays size={22} /></div><p className="welcome-notice-kicker">LỜI NHẮN NHỎ</p><h2 id="welcome-notice-title">Chào anh em!</h2><p>Web này được làm ra chỉ để mọi người tiện xem lịch ca mỗi ngày. Chúc anh em vào ca đúng giờ, làm việc vui vẻ và tan ca an toàn nhé!</p><button type="button" className="primary-button welcome-notice-button" onClick={dismissWelcomeNotice}>Đã đọc, vào xem lịch</button></section></div> : null;
 
-  if (loadingPhase !== "hidden") return <div className={`auth-loading ${loadingPhase === "exiting" ? "auth-loading-exit" : ""}`}><div className="auth-loading-logo"><div className="brand-mark"><CalendarDays size={28} strokeWidth={2.4} /></div></div></div>;
+  if (loadingPhase !== "hidden") return <div className={`auth-loading ${loadingPhase === "exiting" ? "auth-loading-exit" : ""}`}><div className="auth-loading-logo" aria-label="Đang khởi động"><div className="electric-loader"><span className="electric-ring ring-outer" /><span className="electric-ring ring-inner" /><span className="electric-node node-one" /><span className="electric-node node-two" /><span className="electric-node node-three" /><div className="electric-core"><Zap size={30} strokeWidth={2.5} /></div></div></div></div>;
   if (!employee) return <><main className="login-shell">
     <section className="login-card">
       <div className="brand-mark"><CalendarDays size={24} strokeWidth={2.4} /></div>
