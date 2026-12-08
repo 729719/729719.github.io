@@ -364,9 +364,9 @@ function AppContent() {
       <View style={shiftSummaryStyles.cards}>
         {SHIFT_GROUPS.map(group => {
           const people = filtered.filter(person => person.shifts[selectedDayIndex] === group.code);
-          return <View key={group.code} style={shiftSummaryStyles.card}>
-            <View style={shiftSummaryStyles.cardHeader}><View style={[shiftSummaryStyles.marker, { backgroundColor: group.color }]} /><View style={shiftSummaryStyles.cardTitleWrap}><Text style={shiftSummaryStyles.cardTitle}>{group.title}</Text><Text style={shiftSummaryStyles.cardTime}>{group.time} · {group.code}</Text></View><Text style={shiftSummaryStyles.count}>{people.length}</Text></View>
-            <Text style={people.length ? shiftSummaryStyles.names : shiftSummaryStyles.noPeople}>{people.length ? people.map(person => person.name).join('\n') : 'Chưa có nhân viên'}</Text>
+          return <View key={group.code} style={[shiftSummaryStyles.card, { borderLeftColor: group.color }]}>
+            <View style={shiftSummaryStyles.cardHeader}><View style={[shiftSummaryStyles.marker, { backgroundColor: group.color }]} /><View style={shiftSummaryStyles.cardTitleWrap}><Text style={shiftSummaryStyles.cardTitle}>{group.title}</Text><Text style={shiftSummaryStyles.cardTime}>{group.time} · {group.code}</Text></View><Text style={shiftSummaryStyles.count}>{people.length} người</Text></View>
+            {people.length ? <View style={shiftSummaryStyles.peopleList}>{people.map((person, index) => <Pressable key={person.eid} onPress={() => setEdit(person)} style={[shiftSummaryStyles.employeeRow, index === people.length - 1 && shiftSummaryStyles.employeeRowLast]}><View style={shiftSummaryStyles.employeeText}><Text numberOfLines={1} style={shiftSummaryStyles.employeeName}>{person.name}</Text><Text numberOfLines={1} style={shiftSummaryStyles.employeeDepartment}>{person.department || person.eid}</Text></View><Ionicons name="chevron-forward" size={16} color="#aaa" /></Pressable>)}</View> : <Text style={shiftSummaryStyles.noPeople}>Chưa có nhân viên trong ca này</Text>}
           </View>;
         })}
       </View>
@@ -403,16 +403,21 @@ const shiftSummaryStyles = StyleSheet.create({
   dateDay: { color: '#333', fontSize: 14, fontWeight: '800' },
   dateMonth: { color: '#888', fontSize: 9, marginTop: 1 },
   dateTextSelected: { color: '#fff' },
-  cards: { paddingHorizontal: 16, gap: 9 },
-  card: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#ececec', borderRadius: 15, paddingHorizontal: 13, paddingVertical: 12 },
+  cards: { paddingHorizontal: 16, gap: 11 },
+  card: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#ececec', borderLeftWidth: 4, borderRadius: 15, paddingHorizontal: 13, paddingVertical: 12, shadowColor: '#111', shadowOpacity: 0.035, shadowRadius: 7, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
   cardHeader: { flexDirection: 'row', alignItems: 'center' },
   marker: { width: 10, height: 34, borderRadius: 5, marginRight: 10 },
   cardTitleWrap: { flex: 1 },
   cardTitle: { color: '#171717', fontSize: 14, fontWeight: '800' },
   cardTime: { color: '#888', fontSize: 10, marginTop: 2 },
-  count: { minWidth: 28, height: 28, overflow: 'hidden', borderRadius: 14, backgroundColor: '#f4f4f4', color: '#222', textAlign: 'center', textAlignVertical: 'center', fontSize: 12, fontWeight: '800', paddingTop: 6 },
-  names: { color: '#333', fontSize: 12, lineHeight: 19, marginTop: 9, marginLeft: 20 },
-  noPeople: { color: '#999', fontSize: 11, fontStyle: 'italic', marginTop: 9, marginLeft: 20 },
+  count: { overflow: 'hidden', borderRadius: 12, backgroundColor: '#f3f4f6', color: '#333', textAlign: 'center', fontSize: 11, fontWeight: '700', paddingHorizontal: 9, paddingVertical: 6 },
+  peopleList: { marginTop: 7, marginLeft: 20 },
+  employeeRow: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 7, borderBottomWidth: 1, borderBottomColor: '#f0f0f0' },
+  employeeRowLast: { borderBottomWidth: 0 },
+  employeeText: { flex: 1, paddingRight: 10 },
+  employeeName: { color: '#222', fontSize: 13, fontWeight: '700' },
+  employeeDepartment: { color: '#888', fontSize: 10, marginTop: 3 },
+  noPeople: { color: '#999', fontSize: 11, fontStyle: 'italic', marginTop: 12, marginLeft: 20, marginBottom: 2 },
 });
 
 const s = StyleSheet.create({
