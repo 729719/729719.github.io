@@ -1,5 +1,26 @@
 .daily-shift-card {
+  position: relative;
+  isolation: isolate;
   transition: transform 240ms cubic-bezier(.2,.8,.2,1), border-color 240ms ease, box-shadow 240ms ease;
+}
+
+.daily-shift-card::before {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  top: -18%;
+  bottom: -18%;
+  left: -55%;
+  width: 42%;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(108deg, transparent 8%, #fff0 34%, #ffffffb8 50%, #fff0 68%, transparent 92%);
+  transform: rotate(8deg);
+}
+
+.daily-shift-card.is-open::before {
+  opacity: 1;
+  animation: daily-shift-magic-sweep 760ms cubic-bezier(.18,.7,.3,1) both;
 }
 
 .daily-shift-card.is-open {
@@ -17,12 +38,22 @@
   transform: scale(.992);
 }
 
+.daily-shift-toggle,
+.daily-shift-content {
+  position: relative;
+  z-index: 1;
+}
+
 .daily-shift-chevron {
   transition: transform 360ms cubic-bezier(.2,.85,.25,1.25), color 180ms ease;
 }
 
 .daily-shift-card.is-open .daily-shift-chevron {
   color: #1769a9;
+}
+
+.daily-shift-card.is-open .daily-shift-count {
+  animation: daily-shift-count-magic 720ms ease-out both;
 }
 
 .daily-shift-content {
@@ -54,6 +85,18 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
+@keyframes daily-shift-magic-sweep {
+  0% { opacity: 0; transform: translateX(0) rotate(8deg); }
+  18% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(390%) rotate(8deg); }
+}
+
+@keyframes daily-shift-count-magic {
+  0% { box-shadow: 0 0 0 0 #6c8ed000; }
+  40% { box-shadow: 0 0 0 4px #6c8ed028; }
+  100% { box-shadow: 0 0 0 0 #6c8ed000; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .daily-shift-card,
   .daily-shift-toggle,
@@ -63,5 +106,10 @@
     transition: none !important;
     animation: none !important;
     transform: none !important;
+  }
+
+  .daily-shift-card::before {
+    animation: none !important;
+    opacity: 0 !important;
   }
 }

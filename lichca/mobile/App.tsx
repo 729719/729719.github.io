@@ -11,10 +11,10 @@ const API = 'https://lichca-api.phaivan6593.workers.dev';
 const TOKEN_KEY = 'lichca-manager-token';
 const CODES = ['', '0600_9', '0830_9', '1400_9', '2200_9', 'RDO', 'PH', 'AL', 'BD', 'TIL'];
 const SHIFT_GROUPS = [
+  { code: '0600_9', title: 'Ca sáng', time: '06:00', color: '#dff2e8' },
+  { code: '1400_9', title: 'Ca chiều', time: '14:00', color: '#fff0d8' },
+  { code: '2200_9', title: 'Ca tối', time: '22:00', color: '#eee8ff' },
   { code: '0830_9', title: 'Ca hành chính', time: '08:30', color: '#e7efff' },
-  { code: '0600_9', title: 'Ca 1', time: '06:00', color: '#dff2e8' },
-  { code: '1400_9', title: 'Ca 3', time: '14:00', color: '#fff0d8' },
-  { code: '2200_9', title: 'Ca 4', time: '22:00', color: '#eee8ff' },
 ];
 type Employee = { eid: string; name: string; department: string; shifts: string[] };
 type Schedule = { periodStart: string; roster: Employee[]; role: 'manager' };
@@ -180,6 +180,22 @@ function RotatingChevron({ expanded, color = '#777' }: { expanded: boolean; colo
   return <Animated.View style={{ transform: [{ rotate }] }}><Ionicons name="chevron-down" size={17} color={color} /></Animated.View>;
 }
 
+function MagicSparkle({ visible }: { visible: boolean }) {
+  const progress = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    progress.stopAnimation();
+    progress.setValue(0);
+    if (!visible) return;
+    const animation = Animated.timing(progress, { toValue: 1, duration: 440, easing: Easing.out(Easing.back(1.4)), useNativeDriver: true });
+    animation.start();
+    return () => animation.stop();
+  }, [progress, visible]);
+  const opacity = progress.interpolate({ inputRange: [0, 0.35, 1], outputRange: [0, 1, 1], extrapolate: 'clamp' });
+  const scale = progress.interpolate({ inputRange: [0, 0.65, 1], outputRange: [0.35, 1.2, 1], extrapolate: 'clamp' });
+  const rotate = progress.interpolate({ inputRange: [0, 1], outputRange: ['-35deg', '0deg'], extrapolate: 'clamp' });
+  return <Animated.View pointerEvents="none" style={{ opacity, transform: [{ scale }, { rotate }], marginRight: 5 }}><Ionicons name="sparkles" size={15} color="#8b6bd6" /></Animated.View>;
+}
+
 function AppContent() {
   const [token, setToken] = useState('');
   const [schedule, setSchedule] = useState<Schedule | null>(null);
@@ -194,7 +210,7 @@ function AppContent() {
   const [selectedDate, setSelectedDate] = useState('');
   const [today, setToday] = useState(() => new Date());
   const [toolMenuVisible, setToolMenuVisible] = useState(false);
-  const [collapsedShifts, setCollapsedShifts] = useState<Record<string, boolean>>({});
+  const [collapsedShifts, setCollapsedShifts] = useState<Record<string, boolean>>(() => Object.fromEntries(SHIFT_GROUPS.map(({ code }) => [code, true])));
 
   const loadSchedule = useCallback(async (savedToken: string) => {
     const data = await req('/api/schedule', savedToken) as ApiSchedule;
@@ -397,10 +413,10 @@ function AppContent() {
       </ScrollView>
       <View style={shiftSummaryStyles.cards}>
         {SHIFT_GROUPS.map(group => {
-          const people = filtered.filter(person => person.shifts[selectedDayIndex] === group.code);
+          const people = schedule.roster.filter(person => person.shifts[selectedDayIndex] === group.code);
           const collapsed = !!collapsedShifts[group.code];
           return <View key={group.code} style={[shiftSummaryStyles.card, { borderLeftColor: group.color }]}>
-            <Pressable onPress={() => setCollapsedShifts(current => ({ ...current, [group.code]: !current[group.code] }))} style={shiftSummaryStyles.cardHeader} accessibilityRole="button" accessibilityLabel={`${collapsed ? 'Hiện' : 'Ẩn'} danh sách ${group.title}`} accessibilityState={{ expanded: !collapsed }}><View style={[shiftSummaryStyles.marker, { backgroundColor: group.color }]} /><View style={shiftSummaryStyles.cardTitleWrap}><Text style={shiftSummaryStyles.cardTitle}>{group.title}</Text><Text style={shiftSummaryStyles.cardTime}>{group.time} · {group.code}</Text></View><Text style={shiftSummaryStyles.count}>{people.length} người</Text><RotatingChevron expanded={!collapsed} /></Pressable>
+            <Pressable onPress={() => setCollapsedShifts(current => ({ ...current, [group.code]: !current[group.code] }))} style={({ pressed }) => [shiftSummaryStyles.cardHeader, pressed && shiftSummaryStyles.cardHeaderPressed]} accessibilityRole="button" accessibilityLabel={`${collapsed ? 'Hiện' : 'Ẩn'} danh sách ${group.title}`} accessibilityState={{ expanded: !collapsed }}><View style={[shiftSummaryStyles.marker, { backgroundColor: group.color }]} /><View style={shiftSummaryStyles.cardTitleWrap}><Text style={shiftSummaryStyles.cardTitle}>{group.title}</Text><Text style={shiftSummaryStyles.cardTime}>{group.time} · {group.code}</Text></View><Text style={shiftSummaryStyles.count}>{people.length} người</Text><MagicSparkle visible={!collapsed} /><RotatingChevron expanded={!collapsed} /></Pressable>
             <AnimatedCollapsible visible={!collapsed}>{people.length ? <View style={shiftSummaryStyles.peopleList}>{people.map((person, index) => <Pressable key={person.eid} onPress={() => setEdit(person)} style={[shiftSummaryStyles.employeeRow, index === people.length - 1 && shiftSummaryStyles.employeeRowLast]}><View style={shiftSummaryStyles.employeeText}><Text numberOfLines={1} style={shiftSummaryStyles.employeeName}>{person.name}</Text><Text numberOfLines={1} style={shiftSummaryStyles.employeeDepartment}>{person.department || person.eid}</Text></View><Ionicons name="chevron-forward" size={16} color="#aaa" /></Pressable>)}</View> : <Text style={shiftSummaryStyles.noPeople}>Chưa có nhân viên trong ca này</Text>}</AnimatedCollapsible>
           </View>;
         })}
@@ -464,6 +480,7 @@ const shiftSummaryStyles = StyleSheet.create({
   cards: { paddingHorizontal: 16, gap: 11 },
   card: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#E6EBF1', borderLeftWidth: 4, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 13, shadowColor: '#172A42', shadowOpacity: 0.045, shadowRadius: 9, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
   cardHeader: { flexDirection: 'row', alignItems: 'center' },
+  cardHeaderPressed: { opacity: 0.78, transform: [{ scale: 0.995 }] },
   marker: { width: 10, height: 34, borderRadius: 5, marginRight: 10 },
   cardTitleWrap: { flex: 1 },
   cardTitle: { color: '#171717', fontSize: 14, fontWeight: '800' },
