@@ -6,14 +6,37 @@
     "icon": "./assets/app-icon.png",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
-    "splash": {
-      "image": "./assets/brand-logo.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
-    },
     "scheme": "lichcamanager",
-    "ios": { "supportsTablet": true, "bundleIdentifier": "com.lichca.manager" },
-    "plugins": ["expo-secure-store", "expo-document-picker"],
-    "extra": { "apiBaseUrl": "https://lichca-api.phaivan6593.workers.dev" }
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.lichca.manager"
+    },
+    "plugins": [
+      "expo-secure-store",
+      "expo-document-picker",
+      "expo-font",
+      "expo-sharing",
+      "expo-status-bar",
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "enableSceneSupport": true
+          }
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/brand-logo.png",
+          "resizeMode": "contain",
+          "imageWidth": 200,
+          "backgroundColor": "#ffffff"
+        }
+      ]
+    ],
+    "extra": {
+      "apiBaseUrl": "https://lichca-api.phaivan6593.workers.dev"
+    }
   }
 }

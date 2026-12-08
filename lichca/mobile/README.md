@@ -29,6 +29,8 @@ The app checks the period dates, duplicate IDs, employee ID membership in the cu
 
 ## Codemagic iOS build
 
+The app uses Expo SDK 57.0.23+ with `expo-build-properties` scene support enabled. This is required for the UIKit `UIScene` lifecycle used by iOS 27. After pulling source changes, create a fresh native build and sign/install that new IPA; updating GitHub does not update an already installed iPhone app.
+
 The repository-root `codemagic.yaml` contains workflow `lichca-manager-ios`. In Codemagic, connect repository `729719/729719.github.io` and select this workflow. The workflow runs Expo prebuild and CocoaPods on macOS, archives the iOS app without signing, and packages an **unsigned** `LchCaManager-unsigned.ipa` artifact for ESign. It also creates `LchCaManager-unsigned.zip`, which contains that IPA, and preserves the `.app` and `.xcarchive` artifacts. No signing credential values are committed.
 
 Download the IPA artifact from the completed Codemagic build and import it into your ESign signing flow. An unsigned IPA is not installable until ESign signs it with a valid certificate/provisioning profile and any required device registration. If instead you want Codemagic to produce a directly installable IPA, configure your Apple Developer Team, distribution certificate/private key and matching provisioning profile for bundle ID `com.lichca.manager` in Codemagic, then enable signing/export there. This project has not been signed or submitted.
