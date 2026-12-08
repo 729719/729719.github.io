@@ -15,13 +15,13 @@ const seedPeriod = "2026-11-21";
 const shifts = ["", "0600_9", "0830_9", "0830_10", "1100_9", "1200_9", "1400_9", "2200_9", "RDO", "PH", "AL", "BD", "TIL", "TIL/AL"];
 const primaryShifts = ["0600_9", "0830_9", "1400_9", "2200_9"];
 const dailyShiftCards = [
+  { code: "0830_9", title: "Ca hành chính", time: "08:30–17:30" },
   { code: "0600_9", title: "Ca 1", time: "06:00–15:00" },
-  { code: "0830_9", title: "Ca 2", time: "08:30–17:30" },
   { code: "1400_9", title: "Ca 3", time: "14:00–23:00" },
   { code: "2200_9", title: "Ca 4", time: "22:00–07:00" },
 ];
 const shiftStart: Record<string, [number, number]> = { "0600_9": [6, 0], "0830_9": [8, 30], "0830_10": [8, 30], "1100_9": [11, 0], "1200_9": [12, 0], "1400_9": [14, 0], "2200_9": [22, 0] };
-const shiftName: Record<string, string> = { "0600_9": "Ca sáng · 06:00–15:00", "0830_9": "Ca ngày · 08:30–17:30", "0830_10": "Ca ngày · 08:30–18:30", "1100_9": "Ca trưa · 11:00–20:00", "1200_9": "Ca trưa · 12:00–21:00", "1400_9": "Ca chiều · 14:00–23:00", "2200_9": "Ca đêm · 22:00–07:00", RDO: "Nghỉ tuần", PH: "Ngày lễ", AL: "Phép năm", BD: "Nghỉ bù", TIL: "Nghỉ TIL", "TIL/AL": "TIL / phép năm", "": "Chưa xếp ca" };
+const shiftName: Record<string, string> = { "0600_9": "Ca sáng · 06:00–15:00", "0830_9": "Ca hành chính · 08:30–17:30", "0830_10": "Ca ngày · 08:30–18:30", "1100_9": "Ca trưa · 11:00–20:00", "1200_9": "Ca trưa · 12:00–21:00", "1400_9": "Ca chiều · 14:00–23:00", "2200_9": "Ca đêm · 22:00–07:00", RDO: "Nghỉ tuần", PH: "Ngày lễ", AL: "Phép năm", BD: "Nghỉ bù", TIL: "Nghỉ TIL", "TIL/AL": "TIL / phép năm", "": "Chưa xếp ca" };
 const shortName: Record<string, string> = { "0600_9": "06:00", "0830_9": "08:30", "0830_10": "08:30/10h", "1100_9": "11:00", "1200_9": "12:00", "1400_9": "14:00", "2200_9": "22:00", RDO: "Nghỉ", PH: "Lễ", AL: "Phép", BD: "Nghỉ bù", TIL: "TIL", "TIL/AL": "TIL/AL", "": "—" };
 const deptNames: Record<string, string> = { OFFICE: "Văn phòng", HVAC: "HVAC", Electrician: "Điện", Plumbing: "Cấp thoát nước", FLS: "PCCC", Kitchen: "Bếp", AV: "AV", ELV: "ELV", Building: "Tòa nhà", Other: "Khác" };
 const deptName = (v: string) => deptNames[v] ?? v;
