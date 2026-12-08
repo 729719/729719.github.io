@@ -10,6 +10,12 @@ import { Ionicons } from '@expo/vector-icons';
 const API = 'https://lichca-api.phaivan6593.workers.dev';
 const TOKEN_KEY = 'lichca-manager-token';
 const CODES = ['', '0600_9', '0830_9', '1400_9', '2200_9', 'RDO', 'PH', 'AL', 'BD', 'TIL'];
+const SHIFT_GROUPS = [
+  { code: '0600_9', title: 'Ca 1', time: '06:00', color: '#dff2e8' },
+  { code: '0830_9', title: 'Ca 2', time: '08:30', color: '#e7efff' },
+  { code: '1400_9', title: 'Ca 3', time: '14:00', color: '#fff0d8' },
+  { code: '2200_9', title: 'Ca 4', time: '22:00', color: '#eee8ff' },
+];
 type Employee = { eid: string; name: string; department: string; shifts: string[] };
 type Schedule = { periodStart: string; roster: Employee[]; role: 'manager' };
 type ImportPreview = { periodStart: string; roster: Employee[]; errors: string[]; warnings: string[] };
@@ -162,6 +168,7 @@ function AppContent() {
   const [period, setPeriod] = useState('');
   const [edit, setEdit] = useState<Employee | null>(null);
   const [preview, setPreview] = useState<ImportPreview | null>(null);
+  const [selectedDate, setSelectedDate] = useState('');
 
   const loadSchedule = useCallback(async (savedToken: string) => {
     const data = await req('/api/schedule', savedToken) as ApiSchedule;
@@ -188,6 +195,14 @@ function AppContent() {
     })();
     return () => { mounted = false; };
   }, [loadSchedule]);
+
+  useEffect(() => {
+    const dates = dateHeaders(period);
+    if (!dates.length) { setSelectedDate(''); return; }
+    const today = new Date();
+    const todayKey = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
+    setSelectedDate(current => dates.includes(current) ? current : dates.includes(todayKey) ? todayKey : dates[0]);
+  }, [period]);
 
   const login = async () => {
     if (!employeeCode.trim() || !managerCode) {
@@ -248,6 +263,7 @@ function AppContent() {
     const needle = query.trim().toLowerCase();
     return (schedule?.roster || []).filter(person => !needle || `${person.eid} ${person.name} ${person.department}`.toLowerCase().includes(needle));
   }, [query, schedule]);
+  const selectedDayIndex = Math.max(0, dateHeaders(period).indexOf(selectedDate));
 
   const exportWorkbook = async (roster: Employee[], targetPeriod: string, filename: string) => {
     try {
@@ -337,6 +353,24 @@ function AppContent() {
     <FadeIn key={period} delay={60}><View style={s.periodCard}><View style={s.periodHead}><View><Text style={s.cardKicker}>KỲ LỊCH ĐANG XEM</Text><Text style={s.periodText}>{prettyPeriod(period)}</Text></View><AnimatedPressable style={s.periodArrow} onPress={() => { const next = nextPeriod(period); Alert.alert('Chuyển kỳ lịch', `Tạo kỳ tiếp theo ${prettyPeriod(next)} với các ca trống?`, [{ text: 'Hủy', style: 'cancel' }, { text: 'Tạo kỳ trống', onPress: async () => { const ok = await save(blankRoster(schedule.roster, next), next); if (ok) setPeriod(next); } }]); }}><Ionicons name="chevron-forward" size={18} color="white" /></AnimatedPressable></View><Text style={s.periodHint}>{schedule.roster.length} nhân viên · {dateHeaders(period).length} ngày</Text></View></FadeIn>
     <FadeIn delay={100}><View style={s.actions}><AnimatedPressable style={s.action} onPress={importExcel}><Ionicons name="cloud-upload-outline" size={18} color="#181818"/><Text style={s.actionText}>Nhập Excel</Text></AnimatedPressable><AnimatedPressable style={s.action} onPress={template}><Ionicons name="document-outline" size={18} color="#181818"/><Text style={s.actionText}>Mẫu kỳ mới</Text></AnimatedPressable><AnimatedPressable style={s.action} onPress={() => exportWorkbook(schedule.roster, period, `lich-ca-${period}.xlsx`)}><Ionicons name="download-outline" size={18} color="#181818"/><Text style={s.actionText}>Xuất Excel</Text></AnimatedPressable></View></FadeIn>
     <FadeIn delay={140}><View style={s.search}><Ionicons name="search" size={18} color="#888"/><TextInput value={query} onChangeText={setQuery} placeholder="Tìm mã, tên hoặc bộ phận" placeholderTextColor="#999" style={s.searchInput}/>{query ? <Pressable onPress={() => setQuery('')}><Ionicons name="close-circle" size={18} color="#999"/></Pressable> : null}</View></FadeIn>
+    <View style={shiftSummaryStyles.section}>
+      <View style={shiftSummaryStyles.headingRow}><Text style={shiftSummaryStyles.heading}>CA LÀM TRONG NGÀY</Text><Text style={shiftSummaryStyles.dateLabel}>{selectedDate ? `${selectedDate.slice(8, 10)}/${selectedDate.slice(5, 7)}/${selectedDate.slice(0, 4)}` : ''}</Text></View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={shiftSummaryStyles.dateStrip}>
+        {dateHeaders(period).map(date => {
+          const selected = date === selectedDate;
+          return <Pressable key={date} onPress={() => setSelectedDate(date)} style={[shiftSummaryStyles.dateButton, selected && shiftSummaryStyles.dateButtonSelected]}><Text style={[shiftSummaryStyles.dateDay, selected && shiftSummaryStyles.dateTextSelected]}>{date.slice(8, 10)}</Text><Text style={[shiftSummaryStyles.dateMonth, selected && shiftSummaryStyles.dateTextSelected]}>{date.slice(5, 7)}</Text></Pressable>;
+        })}
+      </ScrollView>
+      <View style={shiftSummaryStyles.cards}>
+        {SHIFT_GROUPS.map(group => {
+          const people = filtered.filter(person => person.shifts[selectedDayIndex] === group.code);
+          return <View key={group.code} style={shiftSummaryStyles.card}>
+            <View style={shiftSummaryStyles.cardHeader}><View style={[shiftSummaryStyles.marker, { backgroundColor: group.color }]} /><View style={shiftSummaryStyles.cardTitleWrap}><Text style={shiftSummaryStyles.cardTitle}>{group.title}</Text><Text style={shiftSummaryStyles.cardTime}>{group.time} · {group.code}</Text></View><Text style={shiftSummaryStyles.count}>{people.length}</Text></View>
+            <Text style={people.length ? shiftSummaryStyles.names : shiftSummaryStyles.noPeople}>{people.length ? people.map(person => person.name).join('\n') : 'Chưa có nhân viên'}</Text>
+          </View>;
+        })}
+      </View>
+    </View>
     <View style={s.listHeader}><Text style={s.listTitle}>DANH SÁCH NHÂN VIÊN</Text><Text style={s.muted}>{filtered.length} người</Text></View>
     <FlatList data={filtered} scrollEnabled={false} keyExtractor={item => item.eid} contentContainerStyle={s.list} ListEmptyComponent={<Text style={s.empty}>Không tìm thấy nhân viên.</Text>} renderItem={renderPerson} />
   </ScrollView>
@@ -357,6 +391,29 @@ function EditModal({ edit, period, busy, onClose, onChange, onSave }: { edit: Em
 function PreviewModal({ preview, onClose, onConfirm, busy }: { preview: ImportPreview | null; onClose: () => void; onConfirm: () => void; busy: boolean }) {
   return <Modal visible={!!preview} animationType="slide" onRequestClose={onClose}><ScreenTransition direction="forward"><SafeAreaView style={s.safe}><View style={s.modalTop}><Pressable onPress={onClose}><Text style={s.cancel}>Đóng</Text></Pressable><Text style={s.modalTitle}>Kiểm tra tệp</Text><View style={{ width: 36 }}/></View>{preview && <ScrollView contentContainerStyle={s.previewBody}><View style={[s.reviewIcon, preview.errors.length ? s.reviewIconError : s.reviewIconOk]}><Ionicons name={preview.errors.length ? 'alert-circle-outline' : 'checkmark-circle-outline'} size={28} color={preview.errors.length ? '#ad3636' : '#167847'}/></View><Text style={s.reviewTitle}>{preview.errors.length ? 'Cần sửa trước khi nhập' : 'Xem trước lịch nhập'}</Text><Text style={s.reviewSub}>Kỳ {prettyPeriod(preview.periodStart)} · {preview.roster.length} nhân viên</Text>{preview.errors.map((message, index) => <Text key={`error-${index}`} style={s.errorLine}>• {message}</Text>)}{preview.warnings.map((message, index) => <Text key={`warning-${index}`} style={s.warningLine}>• {message}</Text>)}{!preview.errors.length && preview.roster.slice(0, 12).map(person => <View key={person.eid} style={s.previewPerson}><Text style={s.personName}>{person.name}</Text><Text style={s.personMeta}>{person.eid} · {person.department}</Text></View>)}{preview.roster.length > 12 && <Text style={s.muted}>và {preview.roster.length - 12} nhân viên khác…</Text>}{!preview.errors.length && <AnimatedPressable style={s.primary} onPress={onConfirm} disabled={busy}><Text style={s.primaryText}>{busy ? 'Đang cập nhật…' : 'Xác nhận và cập nhật lịch'}</Text></AnimatedPressable>}</ScrollView>}</SafeAreaView></ScreenTransition></Modal>;
 }
+
+const shiftSummaryStyles = StyleSheet.create({
+  section: { marginTop: 22 },
+  headingRow: { marginHorizontal: 20, marginBottom: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  heading: { color: '#555', fontSize: 10, fontWeight: '800', letterSpacing: 1 },
+  dateLabel: { color: '#777', fontSize: 11, fontWeight: '600' },
+  dateStrip: { paddingHorizontal: 18, paddingBottom: 12, gap: 7 },
+  dateButton: { width: 42, height: 48, borderRadius: 12, backgroundColor: '#f4f4f4', alignItems: 'center', justifyContent: 'center' },
+  dateButtonSelected: { backgroundColor: '#111' },
+  dateDay: { color: '#333', fontSize: 14, fontWeight: '800' },
+  dateMonth: { color: '#888', fontSize: 9, marginTop: 1 },
+  dateTextSelected: { color: '#fff' },
+  cards: { paddingHorizontal: 16, gap: 9 },
+  card: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#ececec', borderRadius: 15, paddingHorizontal: 13, paddingVertical: 12 },
+  cardHeader: { flexDirection: 'row', alignItems: 'center' },
+  marker: { width: 10, height: 34, borderRadius: 5, marginRight: 10 },
+  cardTitleWrap: { flex: 1 },
+  cardTitle: { color: '#171717', fontSize: 14, fontWeight: '800' },
+  cardTime: { color: '#888', fontSize: 10, marginTop: 2 },
+  count: { minWidth: 28, height: 28, overflow: 'hidden', borderRadius: 14, backgroundColor: '#f4f4f4', color: '#222', textAlign: 'center', textAlignVertical: 'center', fontSize: 12, fontWeight: '800', paddingTop: 6 },
+  names: { color: '#333', fontSize: 12, lineHeight: 19, marginTop: 9, marginLeft: 20 },
+  noPeople: { color: '#999', fontSize: 11, fontStyle: 'italic', marginTop: 9, marginLeft: 20 },
+});
 
 const s = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#fff' }, transitionScreen: { flex: 1, backgroundColor: '#fff' }, center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff', padding: 28 }, dashboard: { paddingBottom: 28 }, loadingText: { color: '#777', fontSize: 13, marginTop: 12 }, loginWrap: { flex: 1, justifyContent: 'center', paddingHorizontal: 28 }, brand: { marginBottom: 42 }, logoImage: { width: 58, height: 58, borderRadius: 18, marginBottom: 22 }, kicker: { color: '#777', fontSize: 10, fontWeight: '800', letterSpacing: 1.5 }, title: { fontSize: 32, lineHeight: 40, fontWeight: '800', color: '#111', marginTop: 5 }, sub: { color: '#777', fontSize: 14, marginTop: 8 }, label: { color: '#555', fontWeight: '700', fontSize: 10, letterSpacing: 1, marginBottom: 8, marginTop: 14 }, input: { backgroundColor: '#f6f6f6', borderRadius: 13, height: 52, paddingHorizontal: 15, fontSize: 15, color: '#111', borderWidth: 1, borderColor: '#ededed' }, primary: { backgroundColor: '#111', borderRadius: 13, minHeight: 52, paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 9, marginTop: 24 }, primaryText: { color: '#fff', fontSize: 15, fontWeight: '700' }, disabled: { opacity: 0.55 }, loginFoot: { textAlign: 'center', color: '#888', fontSize: 12, lineHeight: 18, marginTop: 22 }, top: { paddingHorizontal: 22, paddingTop: 12, paddingBottom: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }, iconBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#f4f4f4', alignItems: 'center', justifyContent: 'center' }, periodCard: { backgroundColor: '#111', marginHorizontal: 20, borderRadius: 20, padding: 19, shadowColor: '#111', shadowOpacity: 0.14, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 5 }, periodHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }, cardKicker: { color: '#aaa', fontSize: 10, letterSpacing: 1.2, fontWeight: '800' }, periodText: { color: '#fff', fontSize: 22, fontWeight: '800', marginTop: 6 }, periodHint: { color: '#aaa', fontSize: 12, marginTop: 9 }, periodArrow: { width: 38, height: 38, borderRadius: 13, backgroundColor: '#303030', alignItems: 'center', justifyContent: 'center' }, actions: { flexDirection: 'row', marginHorizontal: 14, marginTop: 13, gap: 7 }, action: { flex: 1, minHeight: 48, flexDirection: 'column', justifyContent: 'center', alignItems: 'center', gap: 4, backgroundColor: '#f5f5f5', borderRadius: 12 }, actionText: { color: '#222', fontSize: 10, fontWeight: '700' }, search: { height: 48, flexDirection: 'row', alignItems: 'center', gap: 9, marginHorizontal: 20, marginTop: 16, paddingHorizontal: 13, backgroundColor: '#f6f6f6', borderRadius: 13, borderWidth: 1, borderColor: '#eee' }, searchInput: { flex: 1, height: 48, fontSize: 13, color: '#111' }, listHeader: { marginHorizontal: 22, marginTop: 21, marginBottom: 8, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }, listTitle: { color: '#555', fontSize: 10, letterSpacing: 1, fontWeight: '800' }, muted: { color: '#888', fontSize: 11 }, list: { paddingHorizontal: 20, paddingBottom: 26 }, person: { flexDirection: 'row', alignItems: 'center', paddingVertical: 14, borderBottomWidth: 1, borderColor: '#f0f0f0', gap: 11 }, avatar: { width: 42, height: 42, borderRadius: 14, backgroundColor: '#efefef', alignItems: 'center', justifyContent: 'center' }, avatarSmall: { width: 42, height: 42, borderRadius: 14, backgroundColor: '#efefef', alignItems: 'center', justifyContent: 'center', marginRight: 11 }, avatarText: { color: '#222', fontWeight: '800', fontSize: 16 }, personMain: { flex: 1 }, personName: { color: '#171717', fontWeight: '700', fontSize: 14 }, personMeta: { color: '#888', fontSize: 11, marginTop: 3 }, chips: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 8 }, chip: { overflow: 'hidden', borderRadius: 5, paddingHorizontal: 5, paddingVertical: 3, fontSize: 9, color: '#444', fontWeight: '700' }, more: { fontSize: 9, color: '#888' }, empty: { textAlign: 'center', color: '#888', marginTop: 45 }, modalTop: { height: 54, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 1, borderColor: '#eee' }, cancel: { color: '#777', fontSize: 14 }, done: { color: '#111', fontSize: 14, fontWeight: '800' }, modalTitle: { color: '#111', fontSize: 16, fontWeight: '800' }, employeeBanner: { paddingHorizontal: 20, paddingVertical: 14, borderBottomWidth: 1, borderColor: '#eee', flexDirection: 'row', alignItems: 'center' }, dayGrid: { paddingHorizontal: 18, paddingBottom: 30 }, dayRow: { flexDirection: 'row', paddingVertical: 10, borderBottomWidth: 1, borderColor: '#f0f0f0', gap: 10 }, dayLabel: { width: 50, alignItems: 'center', justifyContent: 'center' }, dayNumber: { fontSize: 18, fontWeight: '800', color: '#111' }, dayMonth: { fontSize: 9, color: '#888', marginTop: 2 }, codeWrap: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 5, alignItems: 'center' }, codeBtn: { borderRadius: 6, minWidth: 47, alignItems: 'center', paddingHorizontal: 6, paddingVertical: 7, borderWidth: 1, borderColor: 'transparent' }, codeSelected: { borderColor: '#111' }, codeText: { fontSize: 9, color: '#555', fontWeight: '600' }, codeTextSelected: { color: '#111', fontWeight: '900' }, saveButton: { marginHorizontal: 20, marginTop: 0, marginBottom: 10 }, previewBody: { padding: 20, paddingBottom: 35 }, reviewIcon: { width: 54, height: 54, borderRadius: 17, alignItems: 'center', justifyContent: 'center' }, reviewIconError: { backgroundColor: '#fff0f0' }, reviewIconOk: { backgroundColor: '#edf9f1' }, reviewTitle: { fontWeight: '800', fontSize: 21, color: '#111', marginTop: 15 }, reviewSub: { fontSize: 13, color: '#777', marginTop: 5, marginBottom: 15 }, errorLine: { color: '#a12c2c', fontSize: 12, lineHeight: 19, marginBottom: 5 }, warningLine: { color: '#815408', backgroundColor: '#fff7e8', padding: 10, borderRadius: 9, fontSize: 12, lineHeight: 18, marginBottom: 10 }, previewPerson: { paddingVertical: 9, borderBottomWidth: 1, borderColor: '#eee' }, busyOverlay: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,.35)', alignItems: 'center', justifyContent: 'center' }, busyText: { color: 'white', marginTop: 9, fontWeight: '700' },
