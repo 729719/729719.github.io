@@ -1,0 +1,42 @@
+.month-calendar-grid {
+  row-gap: 3px;
+}
+
+.month-calendar-day {
+  min-height: 56px;
+  gap: 3px;
+  padding: 6px 2px 5px;
+}
+
+@media (max-width: 760px) {
+  .month-calendar-grid {
+    gap: 2px;
+  }
+
+  .month-calendar-day {
+    min-height: 48px;
+    gap: 2px;
+    padding: 4px 1px 3px;
+  }
+
+  .month-calendar-solar {
+    font-size: 15px;
+  }
+
+  .month-calendar-lunar {
+    font-size: 8px;
+  }
+
+  .month-calendar-shift {
+    padding: 2px 2px;
+    font-size: 6px;
+  }
+
+  .month-weekdays {
+    margin-bottom: 3px;
+  }
+
+  .month-weekdays span {
+    padding: 3px 0;
+  }
+}

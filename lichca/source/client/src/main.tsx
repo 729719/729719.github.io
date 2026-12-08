@@ -9,6 +9,7 @@ import { startLogin } from "./const";
 import { apiUrl } from "@/lib/api-base";
 import "./index.css";
 import "./daily-shift-motion.css";
+import "./calendar-density.css";
 
 const queryClient = new QueryClient();
 

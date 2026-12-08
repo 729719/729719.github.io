@@ -38,7 +38,9 @@ export default function MonthlyLunarCalendar({ days, shifts, selectedDate, onSel
     const mondayOffset = (firstOfMonth.getDay() + 6) % 7;
     const firstCell = new Date(firstOfMonth);
     firstCell.setDate(firstOfMonth.getDate() - mondayOffset);
-    return Array.from({ length: 42 }, (_, index) => {
+    const daysInMonth = new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, 0, 12).getDate();
+    const cellCount = Math.ceil((mondayOffset + daysInMonth) / 7) * 7;
+    return Array.from({ length: cellCount }, (_, index) => {
       const date = new Date(firstCell);
       date.setDate(firstCell.getDate() + index);
       return date;
