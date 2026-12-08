@@ -359,11 +359,11 @@ function AppContent() {
     return <FadeIn delay={Math.min(index, 8) * 35}><AnimatedPressable style={s.person} onPress={() => setEdit(item)}><View style={s.avatar}><Text style={s.avatarText}>{initials}</Text></View><View style={s.personMain}><Text style={s.personName}>{item.name}</Text><Text style={s.personMeta}>{item.eid} · {item.department || 'Chưa phân bộ phận'}</Text><View style={s.chips}>{item.shifts.slice(0, 5).map((code, day) => <Text key={`${item.eid}-${day}`} style={[s.chip, { backgroundColor: shiftColor(code) }]}>{code || '—'}</Text>)}{item.shifts.length > 5 && <Text style={s.more}>+{item.shifts.length - 5} ngày</Text>}</View></View><Ionicons name="chevron-forward" size={18} color="#aaa" /></AnimatedPressable></FadeIn>;
   };
 
-  return <ScreenTransition direction="forward"><SafeAreaView style={s.safe}><StatusBar barStyle="dark-content" /><ScrollView contentContainerStyle={s.dashboard} keyboardShouldPersistTaps="handled">
-    <FadeIn><View style={s.top}><View style={dateMenuStyles.headingBlock}><Text style={s.kicker}>QUẢN TRỊ LỊCH CA</Text><Text style={s.title}>Nhân sự</Text><Text style={dateMenuStyles.todayText}>Hôm nay · {todayLabel}</Text></View><AnimatedPressable style={s.iconBtn} onPress={() => Alert.alert('Đăng xuất', 'Bạn muốn đăng xuất khỏi thiết bị này?', [{ text: 'Hủy', style: 'cancel' }, { text: 'Đăng xuất', style: 'destructive', onPress: logout }])}><Ionicons name="log-out-outline" size={20} color="#171717" /></AnimatedPressable></View></FadeIn>
-    <FadeIn key={period} delay={60}><View style={s.periodCard}><View style={s.periodHead}><View><Text style={s.cardKicker}>KỲ LỊCH ĐANG XEM</Text><Text style={s.periodText}>{prettyPeriod(period)}</Text></View><AnimatedPressable style={s.periodArrow} onPress={() => { const next = nextPeriod(period); Alert.alert('Chuyển kỳ lịch', `Tạo kỳ tiếp theo ${prettyPeriod(next)} với các ca trống?`, [{ text: 'Hủy', style: 'cancel' }, { text: 'Tạo kỳ trống', onPress: async () => { const ok = await save(blankRoster(schedule.roster, next), next); if (ok) setPeriod(next); } }]); }}><Ionicons name="chevron-forward" size={18} color="white" /></AnimatedPressable></View><Text style={s.periodHint}>{schedule.roster.length} nhân viên · {dateHeaders(period).length} ngày</Text></View></FadeIn>
-    <View style={dateMenuStyles.toolsWrap}><Pressable style={dateMenuStyles.toolsToggle} onPress={() => setToolMenuVisible(visible => !visible)} accessibilityRole="button" accessibilityLabel={toolMenuVisible ? 'Ẩn công cụ' : 'Mở công cụ'}><Ionicons name="options-outline" size={17} color="#333"/><Text style={dateMenuStyles.toolsToggleText}>Công cụ</Text><Ionicons name={toolMenuVisible ? 'chevron-up' : 'chevron-down'} size={15} color="#777"/></Pressable>{toolMenuVisible && <FadeIn><View style={s.actions}><AnimatedPressable style={s.action} onPress={importExcel}><Ionicons name="cloud-upload-outline" size={18} color="#181818"/><Text style={s.actionText}>Nhập Excel</Text></AnimatedPressable><AnimatedPressable style={s.action} onPress={template}><Ionicons name="document-outline" size={18} color="#181818"/><Text style={s.actionText}>Mẫu kỳ mới</Text></AnimatedPressable><AnimatedPressable style={s.action} onPress={() => exportWorkbook(schedule.roster, period, `lich-ca-${period}.xlsx`)}><Ionicons name="download-outline" size={18} color="#181818"/><Text style={s.actionText}>Xuất Excel</Text></AnimatedPressable></View></FadeIn>}</View>
-    <FadeIn delay={140}><View style={s.search}><Ionicons name="search" size={18} color="#888"/><TextInput value={query} onChangeText={setQuery} placeholder="Tìm mã, tên hoặc bộ phận" placeholderTextColor="#999" style={s.searchInput}/>{query ? <Pressable onPress={() => setQuery('')}><Ionicons name="close-circle" size={18} color="#999"/></Pressable> : null}</View></FadeIn>
+  return <ScreenTransition direction="forward"><SafeAreaView style={[s.safe, visualStyles.dashboardSafe]}><StatusBar barStyle="dark-content" /><ScrollView contentContainerStyle={[s.dashboard, visualStyles.dashboardContent]} keyboardShouldPersistTaps="handled">
+    <FadeIn><View style={[s.top, visualStyles.top]}><View style={dateMenuStyles.headingBlock}><Text style={s.kicker}>QUẢN TRỊ LỊCH CA</Text><Text style={[s.title, visualStyles.title]}>Nhân sự</Text><Text style={dateMenuStyles.todayText}>Hôm nay · {todayLabel}</Text></View><AnimatedPressable style={[s.iconBtn, visualStyles.logoutButton]} onPress={() => Alert.alert('Đăng xuất', 'Bạn muốn đăng xuất khỏi thiết bị này?', [{ text: 'Hủy', style: 'cancel' }, { text: 'Đăng xuất', style: 'destructive', onPress: logout }])}><Ionicons name="log-out-outline" size={20} color="#24364B" /></AnimatedPressable></View></FadeIn>
+    <FadeIn key={period} delay={60}><View style={[s.periodCard, visualStyles.periodCard]}><View style={s.periodHead}><View><Text style={s.cardKicker}>KỲ LỊCH ĐANG XEM</Text><Text style={s.periodText}>{prettyPeriod(period)}</Text></View><AnimatedPressable style={[s.periodArrow, visualStyles.periodArrow]} onPress={() => { const next = nextPeriod(period); Alert.alert('Chuyển kỳ lịch', `Tạo kỳ tiếp theo ${prettyPeriod(next)} với các ca trống?`, [{ text: 'Hủy', style: 'cancel' }, { text: 'Tạo kỳ trống', onPress: async () => { const ok = await save(blankRoster(schedule.roster, next), next); if (ok) setPeriod(next); } }]); }}><Ionicons name="chevron-forward" size={18} color="white" /></AnimatedPressable></View><Text style={s.periodHint}>{schedule.roster.length} nhân viên · {dateHeaders(period).length} ngày</Text></View></FadeIn>
+    <View style={dateMenuStyles.toolsWrap}><Pressable style={dateMenuStyles.toolsToggle} onPress={() => setToolMenuVisible(visible => !visible)} accessibilityRole="button" accessibilityLabel={toolMenuVisible ? 'Ẩn công cụ' : 'Mở công cụ'}><Ionicons name="options-outline" size={17} color="#24364B"/><Text style={dateMenuStyles.toolsToggleText}>Công cụ</Text><Ionicons name={toolMenuVisible ? 'chevron-up' : 'chevron-down'} size={15} color="#708096"/></Pressable>{toolMenuVisible && <FadeIn><View style={[s.actions, visualStyles.actions]}><AnimatedPressable style={[s.action, visualStyles.action]} onPress={importExcel}><Ionicons name="cloud-upload-outline" size={18} color="#24364B"/><Text style={s.actionText}>Nhập Excel</Text></AnimatedPressable><AnimatedPressable style={[s.action, visualStyles.action]} onPress={template}><Ionicons name="document-outline" size={18} color="#24364B"/><Text style={s.actionText}>Mẫu kỳ mới</Text></AnimatedPressable><AnimatedPressable style={[s.action, visualStyles.action]} onPress={() => exportWorkbook(schedule.roster, period, `lich-ca-${period}.xlsx`)}><Ionicons name="download-outline" size={18} color="#24364B"/><Text style={s.actionText}>Xuất Excel</Text></AnimatedPressable></View></FadeIn>}</View>
+    <FadeIn delay={140}><View style={[s.search, visualStyles.search]}><Ionicons name="search" size={18} color="#708096"/><TextInput value={query} onChangeText={setQuery} placeholder="Tìm mã, tên hoặc bộ phận" placeholderTextColor="#8995A5" style={s.searchInput}/>{query ? <Pressable onPress={() => setQuery('')}><Ionicons name="close-circle" size={18} color="#999"/></Pressable> : null}</View></FadeIn>
     <View style={shiftSummaryStyles.section}>
       <View style={shiftSummaryStyles.headingRow}><Text style={shiftSummaryStyles.heading}>CA LÀM TRONG NGÀY</Text><Text style={shiftSummaryStyles.dateLabel}>{selectedDate ? `${selectedDate.slice(8, 10)}/${selectedDate.slice(5, 7)}/${selectedDate.slice(0, 4)}` : ''}</Text></View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={shiftSummaryStyles.dateStrip}>
@@ -383,7 +383,7 @@ function AppContent() {
         })}
       </View>
     </View>
-    <View style={s.listHeader}><Text style={s.listTitle}>DANH SÁCH NHÂN VIÊN</Text><Text style={s.muted}>{filtered.length} người</Text></View>
+    <View style={[s.listHeader, visualStyles.listHeader]}><Text style={[s.listTitle, visualStyles.listTitle]}>DANH SÁCH NHÂN VIÊN</Text><Text style={s.muted}>{filtered.length} người</Text></View>
     <FlatList data={filtered} scrollEnabled={false} keyExtractor={item => item.eid} contentContainerStyle={s.list} ListEmptyComponent={<Text style={s.empty}>Không tìm thấy nhân viên.</Text>} renderItem={renderPerson} />
   </ScrollView>
   <EditModal edit={edit} period={period} busy={busy} onClose={() => setEdit(null)} onChange={setEdit} onSave={() => edit && save(schedule.roster.map(person => person.eid === edit.eid ? edit : person))} />
@@ -404,40 +404,55 @@ function PreviewModal({ preview, onClose, onConfirm, busy }: { preview: ImportPr
   return <Modal visible={!!preview} animationType="slide" onRequestClose={onClose}><ScreenTransition direction="forward"><SafeAreaView style={s.safe}><View style={s.modalTop}><Pressable onPress={onClose}><Text style={s.cancel}>Đóng</Text></Pressable><Text style={s.modalTitle}>Kiểm tra tệp</Text><View style={{ width: 36 }}/></View>{preview && <ScrollView contentContainerStyle={s.previewBody}><View style={[s.reviewIcon, preview.errors.length ? s.reviewIconError : s.reviewIconOk]}><Ionicons name={preview.errors.length ? 'alert-circle-outline' : 'checkmark-circle-outline'} size={28} color={preview.errors.length ? '#ad3636' : '#167847'}/></View><Text style={s.reviewTitle}>{preview.errors.length ? 'Cần sửa trước khi nhập' : 'Xem trước lịch nhập'}</Text><Text style={s.reviewSub}>Kỳ {prettyPeriod(preview.periodStart)} · {preview.roster.length} nhân viên</Text>{preview.errors.map((message, index) => <Text key={`error-${index}`} style={s.errorLine}>• {message}</Text>)}{preview.warnings.map((message, index) => <Text key={`warning-${index}`} style={s.warningLine}>• {message}</Text>)}{!preview.errors.length && preview.roster.slice(0, 12).map(person => <View key={person.eid} style={s.previewPerson}><Text style={s.personName}>{person.name}</Text><Text style={s.personMeta}>{person.eid} · {person.department}</Text></View>)}{preview.roster.length > 12 && <Text style={s.muted}>và {preview.roster.length - 12} nhân viên khác…</Text>}{!preview.errors.length && <AnimatedPressable style={s.primary} onPress={onConfirm} disabled={busy}><Text style={s.primaryText}>{busy ? 'Đang cập nhật…' : 'Xác nhận và cập nhật lịch'}</Text></AnimatedPressable>}</ScrollView>}</SafeAreaView></ScreenTransition></Modal>;
 }
 
+const visualStyles = StyleSheet.create({
+  dashboardSafe: { backgroundColor: '#F3F6FA' },
+  dashboardContent: { paddingBottom: 36 },
+  top: { paddingHorizontal: 22, paddingTop: 15, paddingBottom: 15, alignItems: 'center' },
+  title: { color: '#1B2B40', fontSize: 34, letterSpacing: -0.6 },
+  logoutButton: { backgroundColor: '#E8EDF4', borderWidth: 1, borderColor: '#DFE5ED' },
+  periodCard: { backgroundColor: '#1B2D45', borderRadius: 22, marginHorizontal: 18, padding: 21, shadowColor: '#15253A', shadowOpacity: 0.18, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 6 },
+  periodArrow: { backgroundColor: '#30445F', borderWidth: 1, borderColor: '#415571' },
+  search: { backgroundColor: '#fff', borderColor: '#E5EAF0', borderRadius: 14, shadowColor: '#13243A', shadowOpacity: 0.035, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
+  actions: { marginTop: 9 },
+  action: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#E6EBF1', borderRadius: 14, minHeight: 54 },
+  listHeader: { marginTop: 24 },
+  listTitle: { color: '#36475D', fontSize: 11, letterSpacing: 0.9 },
+});
+
 const dateMenuStyles = StyleSheet.create({
   headingBlock: { flex: 1, paddingRight: 8 },
   todayText: { color: '#777', fontSize: 12, lineHeight: 18, marginTop: 4 },
   toolsWrap: { marginTop: 8 },
-  toolsToggle: { minHeight: 38, marginHorizontal: 20, paddingHorizontal: 12, borderRadius: 11, backgroundColor: '#f7f7f7', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  toolsToggleText: { color: '#444', fontSize: 12, fontWeight: '700' },
+  toolsToggle: { minHeight: 40, marginHorizontal: 18, paddingHorizontal: 14, borderRadius: 13, backgroundColor: '#fff', borderWidth: 1, borderColor: '#E5EAF0', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, shadowColor: '#13243A', shadowOpacity: 0.035, shadowRadius: 7, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
+  toolsToggleText: { color: '#34465D', fontSize: 12, fontWeight: '700' },
 });
 
 const shiftSummaryStyles = StyleSheet.create({
   section: { marginTop: 22 },
-  headingRow: { marginHorizontal: 20, marginBottom: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  heading: { color: '#555', fontSize: 10, fontWeight: '800', letterSpacing: 1 },
-  dateLabel: { color: '#777', fontSize: 11, fontWeight: '600' },
-  dateStrip: { paddingHorizontal: 18, paddingBottom: 12, gap: 7 },
-  dateButton: { width: 42, height: 48, borderRadius: 12, backgroundColor: '#f4f4f4', alignItems: 'center', justifyContent: 'center' },
-  dateButtonSelected: { backgroundColor: '#111' },
-  dateDay: { color: '#333', fontSize: 14, fontWeight: '800' },
-  dateMonth: { color: '#888', fontSize: 9, marginTop: 1 },
+  headingRow: { marginHorizontal: 20, marginBottom: 11, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  heading: { color: '#52647A', fontSize: 11, fontWeight: '800', letterSpacing: 0.8 },
+  dateLabel: { color: '#687A90', fontSize: 11, fontWeight: '700' },
+  dateStrip: { paddingHorizontal: 18, paddingBottom: 13, gap: 7 },
+  dateButton: { width: 44, height: 50, borderRadius: 13, backgroundColor: '#fff', borderWidth: 1, borderColor: '#E5EAF0', alignItems: 'center', justifyContent: 'center' },
+  dateButtonSelected: { backgroundColor: '#243A57', borderColor: '#243A57' },
+  dateDay: { color: '#293B52', fontSize: 14, fontWeight: '800' },
+  dateMonth: { color: '#8491A1', fontSize: 9, marginTop: 1 },
   dateTextSelected: { color: '#fff' },
   cards: { paddingHorizontal: 16, gap: 11 },
-  card: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#ececec', borderLeftWidth: 4, borderRadius: 15, paddingHorizontal: 13, paddingVertical: 12, shadowColor: '#111', shadowOpacity: 0.035, shadowRadius: 7, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
+  card: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#E6EBF1', borderLeftWidth: 4, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 13, shadowColor: '#172A42', shadowOpacity: 0.045, shadowRadius: 9, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
   cardHeader: { flexDirection: 'row', alignItems: 'center' },
   marker: { width: 10, height: 34, borderRadius: 5, marginRight: 10 },
   cardTitleWrap: { flex: 1 },
   cardTitle: { color: '#171717', fontSize: 14, fontWeight: '800' },
   cardTime: { color: '#888', fontSize: 10, marginTop: 2 },
-  count: { overflow: 'hidden', borderRadius: 12, backgroundColor: '#f3f4f6', color: '#333', textAlign: 'center', fontSize: 11, fontWeight: '700', paddingHorizontal: 9, paddingVertical: 6 },
+  count: { overflow: 'hidden', borderRadius: 12, backgroundColor: '#EEF2F7', color: '#34465D', textAlign: 'center', fontSize: 11, fontWeight: '700', paddingHorizontal: 9, paddingVertical: 6 },
   collapseIcon: { marginLeft: 7 },
   peopleList: { marginTop: 7, marginLeft: 20 },
   employeeRow: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 7, borderBottomWidth: 1, borderBottomColor: '#f0f0f0' },
   employeeRowLast: { borderBottomWidth: 0 },
   employeeText: { flex: 1, paddingRight: 10 },
-  employeeName: { color: '#222', fontSize: 13, fontWeight: '700' },
-  employeeDepartment: { color: '#888', fontSize: 10, marginTop: 3 },
+  employeeName: { color: '#24364B', fontSize: 13, fontWeight: '700' },
+  employeeDepartment: { color: '#8290A0', fontSize: 10, marginTop: 3 },
   noPeople: { color: '#999', fontSize: 11, fontStyle: 'italic', marginTop: 12, marginLeft: 20, marginBottom: 2 },
 });
 
