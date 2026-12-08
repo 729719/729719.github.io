@@ -1,5 +1,5 @@
 import React, { Component, PropsWithChildren, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Animated, Easing, FlatList, Image, KeyboardAvoidingView, Modal, Platform, Pressable, SafeAreaView, ScrollView, StatusBar, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Animated, AppState, Easing, FlatList, Image, KeyboardAvoidingView, Modal, Platform, Pressable, SafeAreaView, ScrollView, StatusBar, StyleSheet, Text, TextInput, View } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
@@ -169,6 +169,8 @@ function AppContent() {
   const [edit, setEdit] = useState<Employee | null>(null);
   const [preview, setPreview] = useState<ImportPreview | null>(null);
   const [selectedDate, setSelectedDate] = useState('');
+  const [today, setToday] = useState(() => new Date());
+  const [toolMenuVisible, setToolMenuVisible] = useState(false);
 
   const loadSchedule = useCallback(async (savedToken: string) => {
     const data = await req('/api/schedule', savedToken) as ApiSchedule;
@@ -203,6 +205,12 @@ function AppContent() {
     const todayKey = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
     setSelectedDate(current => dates.includes(current) ? current : dates.includes(todayKey) ? todayKey : dates[0]);
   }, [period]);
+
+  useEffect(() => {
+    const updateToday = () => setToday(new Date());
+    const subscription = AppState.addEventListener('change', state => { if (state === 'active') updateToday(); });
+    return () => subscription.remove();
+  }, []);
 
   const login = async () => {
     if (!employeeCode.trim() || !managerCode) {
@@ -264,6 +272,8 @@ function AppContent() {
     return (schedule?.roster || []).filter(person => !needle || `${person.eid} ${person.name} ${person.department}`.toLowerCase().includes(needle));
   }, [query, schedule]);
   const selectedDayIndex = Math.max(0, dateHeaders(period).indexOf(selectedDate));
+  const weekdayNames = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+  const todayLabel = `${weekdayNames[today.getDay()]}, ngày ${pad(today.getDate())} tháng ${pad(today.getMonth() + 1)} năm ${today.getFullYear()}`;
 
   const exportWorkbook = async (roster: Employee[], targetPeriod: string, filename: string) => {
     try {
@@ -349,9 +359,9 @@ function AppContent() {
   };
 
   return <ScreenTransition direction="forward"><SafeAreaView style={s.safe}><StatusBar barStyle="dark-content" /><ScrollView contentContainerStyle={s.dashboard} keyboardShouldPersistTaps="handled">
-    <FadeIn><View style={s.top}><View><Text style={s.kicker}>QUẢN TRỊ LỊCH CA</Text><Text style={s.title}>Nhân sự</Text></View><AnimatedPressable style={s.iconBtn} onPress={() => Alert.alert('Đăng xuất', 'Bạn muốn đăng xuất khỏi thiết bị này?', [{ text: 'Hủy', style: 'cancel' }, { text: 'Đăng xuất', style: 'destructive', onPress: logout }])}><Ionicons name="log-out-outline" size={20} color="#171717" /></AnimatedPressable></View></FadeIn>
+    <FadeIn><View style={s.top}><View style={dateMenuStyles.headingBlock}><Text style={s.kicker}>QUẢN TRỊ LỊCH CA</Text><Text style={s.title}>Nhân sự</Text><Text style={dateMenuStyles.todayText}>Hôm nay · {todayLabel}</Text></View><AnimatedPressable style={s.iconBtn} onPress={() => Alert.alert('Đăng xuất', 'Bạn muốn đăng xuất khỏi thiết bị này?', [{ text: 'Hủy', style: 'cancel' }, { text: 'Đăng xuất', style: 'destructive', onPress: logout }])}><Ionicons name="log-out-outline" size={20} color="#171717" /></AnimatedPressable></View></FadeIn>
     <FadeIn key={period} delay={60}><View style={s.periodCard}><View style={s.periodHead}><View><Text style={s.cardKicker}>KỲ LỊCH ĐANG XEM</Text><Text style={s.periodText}>{prettyPeriod(period)}</Text></View><AnimatedPressable style={s.periodArrow} onPress={() => { const next = nextPeriod(period); Alert.alert('Chuyển kỳ lịch', `Tạo kỳ tiếp theo ${prettyPeriod(next)} với các ca trống?`, [{ text: 'Hủy', style: 'cancel' }, { text: 'Tạo kỳ trống', onPress: async () => { const ok = await save(blankRoster(schedule.roster, next), next); if (ok) setPeriod(next); } }]); }}><Ionicons name="chevron-forward" size={18} color="white" /></AnimatedPressable></View><Text style={s.periodHint}>{schedule.roster.length} nhân viên · {dateHeaders(period).length} ngày</Text></View></FadeIn>
-    <FadeIn delay={100}><View style={s.actions}><AnimatedPressable style={s.action} onPress={importExcel}><Ionicons name="cloud-upload-outline" size={18} color="#181818"/><Text style={s.actionText}>Nhập Excel</Text></AnimatedPressable><AnimatedPressable style={s.action} onPress={template}><Ionicons name="document-outline" size={18} color="#181818"/><Text style={s.actionText}>Mẫu kỳ mới</Text></AnimatedPressable><AnimatedPressable style={s.action} onPress={() => exportWorkbook(schedule.roster, period, `lich-ca-${period}.xlsx`)}><Ionicons name="download-outline" size={18} color="#181818"/><Text style={s.actionText}>Xuất Excel</Text></AnimatedPressable></View></FadeIn>
+    <View style={dateMenuStyles.toolsWrap}><Pressable style={dateMenuStyles.toolsToggle} onPress={() => setToolMenuVisible(visible => !visible)} accessibilityRole="button" accessibilityLabel={toolMenuVisible ? 'Ẩn công cụ' : 'Mở công cụ'}><Ionicons name="options-outline" size={17} color="#333"/><Text style={dateMenuStyles.toolsToggleText}>Công cụ</Text><Ionicons name={toolMenuVisible ? 'chevron-up' : 'chevron-down'} size={15} color="#777"/></Pressable>{toolMenuVisible && <FadeIn><View style={s.actions}><AnimatedPressable style={s.action} onPress={importExcel}><Ionicons name="cloud-upload-outline" size={18} color="#181818"/><Text style={s.actionText}>Nhập Excel</Text></AnimatedPressable><AnimatedPressable style={s.action} onPress={template}><Ionicons name="document-outline" size={18} color="#181818"/><Text style={s.actionText}>Mẫu kỳ mới</Text></AnimatedPressable><AnimatedPressable style={s.action} onPress={() => exportWorkbook(schedule.roster, period, `lich-ca-${period}.xlsx`)}><Ionicons name="download-outline" size={18} color="#181818"/><Text style={s.actionText}>Xuất Excel</Text></AnimatedPressable></View></FadeIn>}</View>
     <FadeIn delay={140}><View style={s.search}><Ionicons name="search" size={18} color="#888"/><TextInput value={query} onChangeText={setQuery} placeholder="Tìm mã, tên hoặc bộ phận" placeholderTextColor="#999" style={s.searchInput}/>{query ? <Pressable onPress={() => setQuery('')}><Ionicons name="close-circle" size={18} color="#999"/></Pressable> : null}</View></FadeIn>
     <View style={shiftSummaryStyles.section}>
       <View style={shiftSummaryStyles.headingRow}><Text style={shiftSummaryStyles.heading}>CA LÀM TRONG NGÀY</Text><Text style={shiftSummaryStyles.dateLabel}>{selectedDate ? `${selectedDate.slice(8, 10)}/${selectedDate.slice(5, 7)}/${selectedDate.slice(0, 4)}` : ''}</Text></View>
@@ -391,6 +401,14 @@ function EditModal({ edit, period, busy, onClose, onChange, onSave }: { edit: Em
 function PreviewModal({ preview, onClose, onConfirm, busy }: { preview: ImportPreview | null; onClose: () => void; onConfirm: () => void; busy: boolean }) {
   return <Modal visible={!!preview} animationType="slide" onRequestClose={onClose}><ScreenTransition direction="forward"><SafeAreaView style={s.safe}><View style={s.modalTop}><Pressable onPress={onClose}><Text style={s.cancel}>Đóng</Text></Pressable><Text style={s.modalTitle}>Kiểm tra tệp</Text><View style={{ width: 36 }}/></View>{preview && <ScrollView contentContainerStyle={s.previewBody}><View style={[s.reviewIcon, preview.errors.length ? s.reviewIconError : s.reviewIconOk]}><Ionicons name={preview.errors.length ? 'alert-circle-outline' : 'checkmark-circle-outline'} size={28} color={preview.errors.length ? '#ad3636' : '#167847'}/></View><Text style={s.reviewTitle}>{preview.errors.length ? 'Cần sửa trước khi nhập' : 'Xem trước lịch nhập'}</Text><Text style={s.reviewSub}>Kỳ {prettyPeriod(preview.periodStart)} · {preview.roster.length} nhân viên</Text>{preview.errors.map((message, index) => <Text key={`error-${index}`} style={s.errorLine}>• {message}</Text>)}{preview.warnings.map((message, index) => <Text key={`warning-${index}`} style={s.warningLine}>• {message}</Text>)}{!preview.errors.length && preview.roster.slice(0, 12).map(person => <View key={person.eid} style={s.previewPerson}><Text style={s.personName}>{person.name}</Text><Text style={s.personMeta}>{person.eid} · {person.department}</Text></View>)}{preview.roster.length > 12 && <Text style={s.muted}>và {preview.roster.length - 12} nhân viên khác…</Text>}{!preview.errors.length && <AnimatedPressable style={s.primary} onPress={onConfirm} disabled={busy}><Text style={s.primaryText}>{busy ? 'Đang cập nhật…' : 'Xác nhận và cập nhật lịch'}</Text></AnimatedPressable>}</ScrollView>}</SafeAreaView></ScreenTransition></Modal>;
 }
+
+const dateMenuStyles = StyleSheet.create({
+  headingBlock: { flex: 1, paddingRight: 8 },
+  todayText: { color: '#777', fontSize: 12, lineHeight: 18, marginTop: 4 },
+  toolsWrap: { marginTop: 8 },
+  toolsToggle: { minHeight: 38, marginHorizontal: 20, paddingHorizontal: 12, borderRadius: 11, backgroundColor: '#f7f7f7', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  toolsToggleText: { color: '#444', fontSize: 12, fontWeight: '700' },
+});
 
 const shiftSummaryStyles = StyleSheet.create({
   section: { marginTop: 22 },
