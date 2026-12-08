@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDownToLine, ArrowRight, CalendarDays, Check, ChevronDown, Cloud, FileSpreadsheet, KeyRound, LoaderCircle, LogOut, Search, Upload, Users, Zap } from "lucide-react";
+import { ArrowDownToLine, ArrowRight, Bell, CalendarDays, Check, ChevronDown, Cloud, FileSpreadsheet, KeyRound, LoaderCircle, LogOut, Search, Upload, Users, Zap } from "lucide-react";
 import MonthlyLunarCalendar from "@/components/MonthlyLunarCalendar";
 import PdfRosterPreview from "@/components/PdfRosterPreview";
 import { apiUrl } from "@/lib/api-base";
@@ -14,6 +14,7 @@ type PdfImportPreview = { fileName: string; roster: Person[]; periodStart: strin
 const seedPeriod = "2026-11-21";
 const shifts = ["", "0600_9", "0830_9", "0830_10", "1100_9", "1200_9", "1400_9", "2200_9", "RDO", "PH", "AL", "BD", "TIL", "TIL/AL"];
 const primaryShifts = ["0600_9", "0830_9", "1400_9", "2200_9"];
+const shiftStart: Record<string, [number, number]> = { "0600_9": [6, 0], "0830_9": [8, 30], "0830_10": [8, 30], "1100_9": [11, 0], "1200_9": [12, 0], "1400_9": [14, 0], "2200_9": [22, 0] };
 const shiftName: Record<string, string> = { "0600_9": "Ca sáng · 06:00–15:00", "0830_9": "Ca ngày · 08:30–17:30", "0830_10": "Ca ngày · 08:30–18:30", "1100_9": "Ca trưa · 11:00–20:00", "1200_9": "Ca trưa · 12:00–21:00", "1400_9": "Ca chiều · 14:00–23:00", "2200_9": "Ca đêm · 22:00–07:00", RDO: "Nghỉ tuần", PH: "Ngày lễ", AL: "Phép năm", BD: "Nghỉ bù", TIL: "Nghỉ TIL", "TIL/AL": "TIL / phép năm", "": "Chưa xếp ca" };
 const shortName: Record<string, string> = { "0600_9": "06:00", "0830_9": "08:30", "0830_10": "08:30/10h", "1100_9": "11:00", "1200_9": "12:00", "1400_9": "14:00", "2200_9": "22:00", RDO: "Nghỉ", PH: "Lễ", AL: "Phép", BD: "Nghỉ bù", TIL: "TIL", "TIL/AL": "TIL/AL", "": "—" };
 const deptNames: Record<string, string> = { OFFICE: "Văn phòng", HVAC: "HVAC", Electrician: "Điện", Plumbing: "Cấp thoát nước", FLS: "PCCC", Kitchen: "Bếp", AV: "AV", ELV: "ELV", Building: "Tòa nhà", Other: "Khác" };
@@ -60,6 +61,8 @@ export default function Home() {
   const [pdfPreview, setPdfPreview] = useState<PdfImportPreview | null>(null);
   const [pdfError, setPdfError] = useState("");
   const [pdfReading, setPdfReading] = useState(false);
+  const [reminderEnabled, setReminderEnabled] = useState(() => localStorage.getItem("ca-shift-reminder-enabled") === "1");
+  const [reminderMessage, setReminderMessage] = useState("");
   const days = useMemo(() => dayList(periodStart), [periodStart]);
   const employee = roster.find(p => p.eid === signedIn);
   const dateIndex = Math.max(0, days.findIndex(d => toIso(d) === selectedDate));
@@ -92,6 +95,30 @@ export default function Home() {
     const timer = window.setTimeout(() => setLoadingPhase("hidden"), 380);
     return () => window.clearTimeout(timer);
   }, [authLoading]);
+
+  useEffect(() => {
+    if (!reminderEnabled || !employee || typeof Notification === "undefined" || Notification.permission !== "granted") return;
+    const checkReminder = () => {
+      const now = new Date();
+      const today = toIso(now);
+      const todayIndex = days.findIndex(day => toIso(day) === today);
+      if (todayIndex < 0) return;
+      const code = employee.shifts[todayIndex] || "";
+      const start = shiftStart[code];
+      if (!start) return;
+      const shiftTime = new Date(now);
+      shiftTime.setHours(start[0], start[1], 0, 0);
+      const reminderAt = shiftTime.getTime() - 30 * 60 * 1000;
+      const key = `ca-shift-reminder-sent:${employee.eid}:${today}:${code}`;
+      if (now.getTime() >= reminderAt && now.getTime() < shiftTime.getTime() && !sessionStorage.getItem(key)) {
+        new Notification("Nhắc lịch ca", { body: `Còn 30 phút đến ca ${shortName[code] ?? code}. Chúc bạn vào ca đúng giờ!`, tag: key });
+        sessionStorage.setItem(key, "1");
+      }
+    };
+    checkReminder();
+    const timer = window.setInterval(checkReminder, 30_000);
+    return () => window.clearInterval(timer);
+  }, [days, employee, reminderEnabled]);
 
   useEffect(() => {
     if (!readyRoster || !sessionToken || role !== "manager" || !dirty || !roster.length) return;
@@ -200,6 +227,15 @@ export default function Home() {
     finally { if (fileRef.current) fileRef.current.value = ""; }
   };
 
+  const enableReminders = async () => {
+    if (typeof Notification === "undefined") { setReminderMessage("Trình duyệt này chưa hỗ trợ thông báo."); return; }
+    const permission = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
+    if (permission !== "granted") { setReminderMessage("Bạn chưa cho phép thông báo cho web lịch ca."); return; }
+    localStorage.setItem("ca-shift-reminder-enabled", "1");
+    setReminderEnabled(true);
+    setReminderMessage("Đã bật · web sẽ nhắc trước ca 30 phút khi đang mở");
+  };
+
   const dismissWelcomeNotice = () => { localStorage.setItem(signedIn ? welcomeNoticeKey(signedIn) : guestWelcomeNoticeKey, "1"); setShowWelcomeNotice(false); };
   const welcomeNotice = showWelcomeNotice ? <div className="welcome-notice-layer" role="dialog" aria-modal="true" aria-labelledby="welcome-notice-title"><section className="welcome-notice-card"><button type="button" className="welcome-notice-close" aria-label="Đóng thông báo" title="Đóng thông báo" onClick={dismissWelcomeNotice}>×</button><div className="welcome-notice-icon"><CalendarDays size={22} /></div><p className="welcome-notice-kicker">LỜI NHẮN NHỎ</p><h2 id="welcome-notice-title">Chào anh em!</h2><p className="welcome-notice-lead">Vào xem lịch ca thôi!</p><p>Web nhỏ này chỉ để mọi người tiện xem lịch ca mỗi ngày. Chúc anh em vào ca đúng giờ, làm việc vui vẻ và tan ca an toàn nhé!</p><button type="button" className="primary-button welcome-notice-button" onClick={dismissWelcomeNotice}>Đã đọc, vào xem lịch</button></section></div> : null;
 
@@ -220,7 +256,7 @@ export default function Home() {
   </main>{welcomeNotice}</>;
 
   return <><div className="app-shell">
-    <header className="topbar"><div className="top-brand"><div className="brand-mark small"><CalendarDays size={19} /></div><div><strong>Ca làm</strong><span>ĐIỀU PHỐI LỊCH NHÂN SỰ</span></div></div><div className="top-actions"><span className={`sync-indicator ${isSaving ? "saving" : ""}`}><span className="status-dot" />{status}</span><div className="user-badge"><span className="avatar">{displayName(employee.name).slice(0, 1)}</span><div><b>{displayName(employee.name)}</b><small>{employee.eid} · {role === "manager" ? "QUẢN LÝ" : "NHÂN VIÊN"}</small></div></div><button className="icon-button" aria-label="Đăng xuất" title="Đăng xuất" onClick={logout}><LogOut size={17} /></button></div></header>
+    <header className="topbar"><div className="top-brand"><div className="brand-mark small"><CalendarDays size={19} /></div><div><strong>Ca làm</strong><span>ĐIỀU PHỐI LỊCH NHÂN SỰ</span></div></div><div className="top-actions"><span className={`sync-indicator ${isSaving ? "saving" : ""}`}><span className="status-dot" />{status}</span><button className={`reminder-button ${reminderEnabled ? "enabled" : ""}`} type="button" aria-pressed={reminderEnabled} title={reminderMessage || "Nhắc trước giờ vào ca 30 phút khi web đang mở"} onClick={() => void enableReminders()}><Bell size={15} />{reminderEnabled ? "Đã bật nhắc ca" : "Bật nhắc ca"}</button><div className="user-badge"><span className="avatar">{displayName(employee.name).slice(0, 1)}</span><div><b>{displayName(employee.name)}</b><small>{employee.eid} · {role === "manager" ? "QUẢN LÝ" : "NHÂN VIÊN"}</small></div></div><button className="icon-button" aria-label="Đăng xuất" title="Đăng xuất" onClick={logout}><LogOut size={17} /></button></div></header>
     <div className="main-layout">
       <aside className="side-nav"><p className="nav-label">KHÔNG GIAN LÀM VIỆC</p><button className={`nav-item ${view === "schedule" ? "active" : ""}`} onClick={() => setView("schedule")}><CalendarDays size={18} />Lịch tháng</button>{role === "manager" && <button className={`nav-item ${view === "manage" ? "active" : ""}`} onClick={() => setView("manage")}><FileSpreadsheet size={18} />Quản lý & Excel<span className="nav-count">{roster.length}</span></button>}<div className="nav-footer"><div className="period-mini"><span>KỲ LỊCH HIỆN TẠI</span><b>{periodLabel(days)}</b><small>{days.length} ngày · 21 → 20</small></div><div className="private-note"><Cloud size={15} /> Dữ liệu được lưu tự động</div></div></aside>
       <main className="content">
