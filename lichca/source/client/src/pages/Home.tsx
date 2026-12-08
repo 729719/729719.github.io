@@ -32,7 +32,7 @@ export default function Home() {
   const [readyRoster, setReadyRoster] = useState(false);
   const initialToken = useRef(sessionStorage.getItem("ca-session-token") ?? "");
   const [sessionToken, setSessionToken] = useState(initialToken.current);
-  const [authLoading, setAuthLoading] = useState(Boolean(initialToken.current));
+  const [authLoading, setAuthLoading] = useState(true);
   const [signedIn, setSignedIn] = useState(() => sessionStorage.getItem("ca-lam-eid") ?? "");
   const [role, setRole] = useState<UserRole>("employee");
   const [loginCode, setLoginCode] = useState("");
@@ -64,7 +64,10 @@ export default function Home() {
 
   useEffect(() => {
     const token = initialToken.current;
-    if (!token) return;
+    if (!token) {
+      const timer = window.setTimeout(() => setAuthLoading(false), 900);
+      return () => window.clearTimeout(timer);
+    }
     let active = true;
     fetch(apiUrl("/api/schedule"), { headers: { Authorization: `Bearer ${token}` } }).then(async r => { if (!r.ok) throw new Error("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại."); return r.json(); }).then((data: ScheduleState) => {
       if (!active) return;
