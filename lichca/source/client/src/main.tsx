@@ -10,6 +10,7 @@ import { apiUrl } from "@/lib/api-base";
 import "./index.css";
 import "./daily-shift-motion.css";
 import "./calendar-density.css";
+import "./magic-unified.css";
 
 const queryClient = new QueryClient();
 
