@@ -308,9 +308,33 @@ function AppContent() {
     }
   };
 
+  const enableFaceId = async () => {
+    const hasHardware = await LocalAuthentication.hasHardwareAsync();
+    const isEnrolled = hasHardware && await LocalAuthentication.isEnrolledAsync();
+    if (!hasHardware || !isEnrolled) {
+      Alert.alert('Face ID chưa sẵn sàng', 'Hãy bật Face ID trong Cài đặt iPhone rồi thử lại.');
+      return;
+    }
+    const saved = await SecureStore.getItemAsync(TOKEN_KEY);
+    if (!saved) {
+      Alert.alert('Cần đăng nhập trước', 'Hãy đăng nhập bằng mã nhân viên và mã quản lý. Sau đó bấm Bật Face ID.');
+      return;
+    }
+    setBusy(true);
+    try {
+      const auth = await LocalAuthentication.authenticateAsync({ promptMessage: 'Bật Face ID cho Lịch Ca Manager', cancelLabel: 'Hủy' });
+      if (!auth.success) return;
+      await SecureStore.setItemAsync(FACE_ID_ENABLED_KEY, '1');
+      setFaceIdReady(true);
+      Alert.alert('Đã bật Face ID', 'Lần sau bạn có thể mở app bằng Face ID.');
+    } catch (error) {
+      Alert.alert('Không thể bật Face ID', errorText(error, 'Vui lòng thử lại sau.'));
+    } finally { setBusy(false); }
+  };
+
   const loginWithFaceId = async () => {
     if (!faceIdReady) {
-      Alert.alert('Face ID chưa sẵn sàng', 'Hãy đăng nhập bằng mã quản lý và bật Face ID trước.');
+      await enableFaceId();
       return;
     }
     setBusy(true);
@@ -508,7 +532,7 @@ function AppContent() {
 }
 
 function LoginScreen({ employeeCode, managerCode, busy, faceIdReady, setEmployeeCode, setManagerCode, onLogin, onFaceId }: { employeeCode: string; managerCode: string; busy: boolean; faceIdReady: boolean; setEmployeeCode: (value: string) => void; setManagerCode: (value: string) => void; onLogin: () => void; onFaceId: () => void }) {
-  return <SafeAreaView style={s.safe}><StatusBar barStyle="dark-content"/><KeyboardAvoidingView style={s.loginWrap} behavior={Platform.OS === 'ios' ? 'padding' : undefined}><FadeIn style={s.brand}><Image source={require('./assets/brand-logo.png')} style={s.logoImage} accessibilityLabel="Lịch Ca Manager"/><Text style={s.kicker}>QUẢN TRỊ LỊCH CA</Text><Text style={s.title}>Lịch ca</Text><Text style={s.sub}>Quản lý lịch làm việc đơn giản và rõ ràng</Text></FadeIn><FadeIn delay={100}><Text style={s.label}>MÃ NHÂN VIÊN</Text><TextInput value={employeeCode} onChangeText={setEmployeeCode} placeholder="Nhập mã nhân viên" placeholderTextColor="#aaa" autoCapitalize="characters" autoCorrect={false} style={s.input}/><Text style={s.label}>MÃ QUẢN LÝ</Text><TextInput value={managerCode} onChangeText={setManagerCode} placeholder="Nhập mã quản lý" placeholderTextColor="#aaa" secureTextEntry autoCorrect={false} style={s.input}/><AnimatedPressable style={s.primary} onPress={onLogin} disabled={busy}>{busy ? <ActivityIndicator color="white"/> : <><Text style={s.primaryText}>Đăng nhập</Text><Ionicons name="arrow-forward" size={18} color="white"/></>}</AnimatedPressable><AnimatedPressable style={s.faceIdButton} onPress={onFaceId} disabled={busy}><Ionicons name="scan-outline" size={21} color="#24364B"/><Text style={s.faceIdText}>Quét Face ID</Text></AnimatedPressable><Text style={s.loginFoot}>Chỉ tài khoản được cấp quyền quản lý mới có thể cập nhật lịch.</Text></FadeIn></KeyboardAvoidingView></SafeAreaView>;
+  return <SafeAreaView style={s.safe}><StatusBar barStyle="dark-content"/><KeyboardAvoidingView style={s.loginWrap} behavior={Platform.OS === 'ios' ? 'padding' : undefined}><FadeIn style={s.brand}><Image source={require('./assets/brand-logo.png')} style={s.logoImage} accessibilityLabel="Lịch Ca Manager"/><Text style={s.kicker}>QUẢN TRỊ LỊCH CA</Text><Text style={s.title}>Lịch ca</Text><Text style={s.sub}>Quản lý lịch làm việc đơn giản và rõ ràng</Text></FadeIn><FadeIn delay={100}><Text style={s.label}>MÃ NHÂN VIÊN</Text><TextInput value={employeeCode} onChangeText={setEmployeeCode} placeholder="Nhập mã nhân viên" placeholderTextColor="#aaa" autoCapitalize="characters" autoCorrect={false} style={s.input}/><Text style={s.label}>MÃ QUẢN LÝ</Text><TextInput value={managerCode} onChangeText={setManagerCode} placeholder="Nhập mã quản lý" placeholderTextColor="#aaa" secureTextEntry autoCorrect={false} style={s.input}/><AnimatedPressable style={s.primary} onPress={onLogin} disabled={busy}>{busy ? <ActivityIndicator color="white"/> : <><Text style={s.primaryText}>Đăng nhập</Text><Ionicons name="arrow-forward" size={18} color="white"/></>}</AnimatedPressable><AnimatedPressable style={s.faceIdButton} onPress={onFaceId} disabled={busy}><Ionicons name={faceIdReady ? "scan-outline" : "finger-print-outline"} size={21} color="#24364B"/><Text style={s.faceIdText}>{faceIdReady ? 'Quét Face ID' : 'Bật Face ID'}</Text></AnimatedPressable><Text style={s.loginFoot}>Chỉ tài khoản được cấp quyền quản lý mới có thể cập nhật lịch.</Text></FadeIn></KeyboardAvoidingView></SafeAreaView>;
 }
 
 function EditModal({ edit, period, busy, onClose, onChange, onSave }: { edit: Employee | null; period: string; busy: boolean; onClose: () => void; onChange: (person: Employee | null) => void; onSave: () => void }) {
