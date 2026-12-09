@@ -39,6 +39,22 @@
           "imageWidth": 200,
           "backgroundColor": "#ffffff"
         }
+      ],
+      [
+        "expo-widgets",
+        {
+          "groupIdentifier": "group.com.lichca.manager",
+          "widgets": [
+            {
+              "name": "ShiftTodayWidget",
+              "displayName": "Ca hôm nay",
+              "description": "Xem ca hôm nay và đồng nghiệp cùng ca.",
+              "ios": {
+                "supportedFamilies": ["systemSmall", "systemMedium", "systemLarge"]
+              }
+            }
+          ]
+        }
       ]
     ],
     "extra": {
