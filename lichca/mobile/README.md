@@ -15,9 +15,9 @@ npx expo start
 
 Open the project with Expo Go for UI/API development, or build a native iOS project with `npx expo prebuild --platform ios` and run it with Xcode. The API URL is set to `https://lichca-api.phaivan6593.workers.dev` in `App.tsx`. The manager code is entered at runtime and is never stored in source. The issued API token is stored using iOS Keychain via `expo-secure-store`; logout removes it.
 
-Login requires the roster employee code and manager code. The app rejects non-manager roles even if login succeeds. Schedule mutations are only sent after local validation, and Excel import always presents a validation preview followed by an explicit confirmation before PUT.
+Login requires the roster employee code and manager code. The app rejects non-manager roles even if login succeeds. Schedule mutations are only sent after local validation, and both Excel and PDF imports always present a validation preview followed by an explicit confirmation before PUT.
 
-## Excel interchange
+## Excel and PDF interchange
 
 Use `.xlsx` files, first worksheet, with one header row and one employee per following row. Required leading columns are `eid`, `name`, `department`, followed by every date column in chronological order, formatted exactly `YYYY-MM-DD`, from the 21st through the 20th. Cells under date columns contain exactly one of:
 
@@ -25,7 +25,9 @@ Use `.xlsx` files, first worksheet, with one header row and one employee per fol
 - `0600_9`, `0830_9`, `1400_9`, `2200_9`
 - `RDO`, `PH`, `AL`, `BD`, `TIL`
 
-The app checks the period dates, duplicate IDs, employee ID membership in the current roster, employee name match, shift length, and every shift code before enabling confirmation. An imported workbook replaces the full server roster for its period; omissions are not silently filled. Export creates the current period workbook; “Mẫu kỳ mới” creates a blank-shift workbook for the next 21-to-20 period. PDF import is intentionally unsupported.
+The app checks the period dates, duplicate IDs, employee ID membership in the current roster, employee name match, shift length, and every shift code before enabling confirmation. An imported workbook replaces the full server roster for its period; omissions are not silently filled. Export creates the current period workbook; “Mẫu kỳ mới” creates a blank-shift workbook for the next 21-to-20 period.
+
+The **Nhập PDF** action reads the same one-page, text-layer roster PDF format as the web app. PDF text extraction happens locally on the iPhone through PDF.js; the file is not uploaded. The app detects the 21–20 day columns and department sections, previews all parsed employees, checks the period and shift codes, warns about roster differences, and requires confirmation before replacing the server schedule. Scanned/image PDFs and multi-page PDFs are not supported. Summary totals and legends outside the employee day cells are intentionally ignored, matching the web importer.
 
 ## Codemagic iOS build
 
