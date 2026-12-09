@@ -13,6 +13,12 @@
     },
     "plugins": [
       "expo-secure-store",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Cho phép Lịch Ca Manager dùng Face ID để mở phiên quản lý."
+        }
+      ],
       "expo-document-picker",
       "expo-font",
       "expo-sharing",

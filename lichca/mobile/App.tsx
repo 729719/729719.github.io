@@ -1,6 +1,7 @@
 import React, { Component, PropsWithChildren, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Animated, AppState, Easing, FlatList, Image, KeyboardAvoidingView, Modal, Platform, Pressable, SafeAreaView, ScrollView, StatusBar, StyleSheet, Text, TextInput, View } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
+import * as LocalAuthentication from 'expo-local-authentication';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
@@ -11,6 +12,7 @@ import { Ionicons } from '@expo/vector-icons';
 
 const API = 'https://lichca-api.phaivan6593.workers.dev';
 const TOKEN_KEY = 'lichca-manager-token';
+const FACE_ID_ENABLED_KEY = 'lichca-face-id-enabled';
 const CODES = ['', '0600_9', '0830_9', '0830_10', '1100_9', '1200_9', '1400_9', '2200_9', 'RDO', 'PH', 'AL', 'BD', 'TIL', 'TIL/AL'];
 const isSupportedShift = (code: string) => CODES.includes(code) || /^(?:[01]\d|2[0-3])[0-5]\d_\d+$/.test(code);
 const SHIFT_GROUPS = [
@@ -227,14 +229,23 @@ function AppContent() {
   useEffect(() => {
     let mounted = true;
     (async () => {
+      let saved = '';
       try {
-        const saved = await SecureStore.getItemAsync(TOKEN_KEY);
+        saved = (await SecureStore.getItemAsync(TOKEN_KEY)) || '';
         if (saved) {
+          const faceIdEnabled = (await SecureStore.getItemAsync(FACE_ID_ENABLED_KEY)) === '1';
+          if (faceIdEnabled) {
+            const auth = await LocalAuthentication.authenticateAsync({ promptMessage: 'Mở Lịch Ca Manager', cancelLabel: 'Hủy' });
+            if (!auth.success) {
+              if (mounted) { setToken(''); setSchedule(null); }
+              return;
+            }
+          }
           await loadSchedule(saved);
           if (mounted) setToken(saved);
         }
       } catch {
-        await SecureStore.deleteItemAsync(TOKEN_KEY).catch(() => undefined);
+        if (saved) await SecureStore.deleteItemAsync(TOKEN_KEY).catch(() => undefined);
         if (mounted) { setToken(''); setSchedule(null); }
       } finally {
         if (mounted) setLoading(false);
@@ -269,6 +280,16 @@ function AppContent() {
       if (!data.schedule || typeof data.schedule !== 'object') throw new Error('Máy chủ không trả về lịch làm việc.');
       const normalized = normalizeSchedule({ ...(data.schedule as object), role: data.role });
       await SecureStore.setItemAsync(TOKEN_KEY, data.token);
+      const hasFaceId = await LocalAuthentication.hasHardwareAsync() && await LocalAuthentication.isEnrolledAsync();
+      if (hasFaceId && (await SecureStore.getItemAsync(FACE_ID_ENABLED_KEY)) !== '1') {
+        Alert.alert('Bật Face ID?', 'Dùng Face ID để mở app ở những lần sau. App chỉ dùng xác thực Face ID của iPhone, không lưu ảnh khuôn mặt.', [
+          { text: 'Để sau', style: 'cancel' },
+          { text: 'Bật Face ID', onPress: async () => {
+            const auth = await LocalAuthentication.authenticateAsync({ promptMessage: 'Xác nhận bật Face ID cho Lịch Ca Manager', cancelLabel: 'Hủy' });
+            if (auth.success) await SecureStore.setItemAsync(FACE_ID_ENABLED_KEY, '1');
+          } },
+        ]);
+      }
       setToken(data.token);
       setSchedule(normalized);
       setPeriod(normalized.periodStart);
