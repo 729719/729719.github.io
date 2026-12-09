@@ -13,6 +13,8 @@ import { Ionicons } from '@expo/vector-icons';
 const API = 'https://lichca-api.phaivan6593.workers.dev';
 const TOKEN_KEY = 'lichca-manager-token';
 const FACE_ID_ENABLED_KEY = 'lichca-face-id-enabled';
+const FACE_ID_TOKEN_KEY = 'lichca-face-id-token';
+const EMPLOYEE_CODE_KEY = 'lichca-employee-code';
 const CODES = ['', '0600_9', '0830_9', '0830_10', '1100_9', '1200_9', '1400_9', '2200_9', 'RDO', 'PH', 'AL', 'BD', 'TIL', 'TIL/AL'];
 const isSupportedShift = (code: string) => CODES.includes(code) || /^(?:[01]\d|2[0-3])[0-5]\d_\d+$/.test(code);
 const SHIFT_GROUPS = [
@@ -232,11 +234,16 @@ function AppContent() {
     (async () => {
       let saved = '';
       try {
+        const savedEmployeeCode = (await SecureStore.getItemAsync(EMPLOYEE_CODE_KEY)) || '';
+        const faceIdEnabled = (await SecureStore.getItemAsync(FACE_ID_ENABLED_KEY)) === '1';
+        const faceIdToken = (await SecureStore.getItemAsync(FACE_ID_TOKEN_KEY)) || '';
+        const faceIdAvailable = faceIdEnabled && !!faceIdToken && await LocalAuthentication.hasHardwareAsync() && await LocalAuthentication.isEnrolledAsync();
+        if (mounted) {
+          if (savedEmployeeCode) setEmployeeCode(savedEmployeeCode);
+          setFaceIdReady(faceIdAvailable);
+        }
         saved = (await SecureStore.getItemAsync(TOKEN_KEY)) || '';
         if (saved) {
-          const faceIdEnabled = (await SecureStore.getItemAsync(FACE_ID_ENABLED_KEY)) === '1';
-          const faceIdAvailable = faceIdEnabled && await LocalAuthentication.hasHardwareAsync() && await LocalAuthentication.isEnrolledAsync();
-          if (mounted) setFaceIdReady(faceIdAvailable);
           if (faceIdAvailable) {
             const auth = await LocalAuthentication.authenticateAsync({ promptMessage: 'Mở Lịch Ca Manager', cancelLabel: 'Hủy' });
             if (!auth.success) {
@@ -283,6 +290,10 @@ function AppContent() {
       if (!data.schedule || typeof data.schedule !== 'object') throw new Error('Máy chủ không trả về lịch làm việc.');
       const normalized = normalizeSchedule({ ...(data.schedule as object), role: data.role });
       await SecureStore.setItemAsync(TOKEN_KEY, data.token);
+      await SecureStore.setItemAsync(EMPLOYEE_CODE_KEY, employeeCode.trim());
+      if ((await SecureStore.getItemAsync(FACE_ID_ENABLED_KEY)) === '1') {
+        await SecureStore.setItemAsync(FACE_ID_TOKEN_KEY, data.token);
+      }
       const hasFaceId = await LocalAuthentication.hasHardwareAsync() && await LocalAuthentication.isEnrolledAsync();
       setFaceIdReady(hasFaceId && (await SecureStore.getItemAsync(FACE_ID_ENABLED_KEY)) === '1');
       setToken(data.token);
@@ -296,7 +307,9 @@ function AppContent() {
 
   const logout = async () => {
     try { await SecureStore.deleteItemAsync(TOKEN_KEY); } finally {
-      setToken(''); setSchedule(null); setFaceIdReady(false); setEmployeeCode(''); setManagerCode(''); setPreview(null); setEdit(null); setQuery('');
+      const savedEmployeeCode = (await SecureStore.getItemAsync(EMPLOYEE_CODE_KEY)) || '';
+      const faceIdEnabled = (await SecureStore.getItemAsync(FACE_ID_ENABLED_KEY)) === '1';
+      setToken(''); setSchedule(null); setFaceIdReady(faceIdEnabled); setEmployeeCode(savedEmployeeCode); setManagerCode(''); setPreview(null); setEdit(null); setQuery('');
     }
   };
 
@@ -317,6 +330,7 @@ function AppContent() {
       const auth = await LocalAuthentication.authenticateAsync({ promptMessage: 'Bật Face ID cho Lịch Ca Manager', cancelLabel: 'Hủy' });
       if (!auth.success) return;
       await SecureStore.setItemAsync(FACE_ID_ENABLED_KEY, '1');
+      await SecureStore.setItemAsync(FACE_ID_TOKEN_KEY, saved);
       setFaceIdReady(true);
       Alert.alert('Đã bật Face ID', 'Lần sau bạn có thể mở app bằng Face ID.');
     } catch (error) {
@@ -331,8 +345,8 @@ function AppContent() {
     }
     setBusy(true);
     try {
-      const saved = await SecureStore.getItemAsync(TOKEN_KEY);
-      if (!saved) throw new Error('Không còn phiên quản lý đã lưu. Vui lòng đăng nhập bằng mã.');
+      const saved = await SecureStore.getItemAsync(FACE_ID_TOKEN_KEY);
+      if (!saved) throw new Error('Chưa có thông tin Face ID đã lưu. Hãy đăng nhập bằng mã rồi bật Face ID trong bánh răng.');
       const auth = await LocalAuthentication.authenticateAsync({ promptMessage: 'Mở Lịch Ca Manager', cancelLabel: 'Hủy' });
       if (!auth.success) return;
       await loadSchedule(saved);
@@ -346,7 +360,7 @@ function AppContent() {
     Alert.alert('Cài đặt Face ID', faceIdReady ? 'Face ID đang được bật cho app Lịch Ca Manager.' : 'Bật Face ID để lần sau mở app nhanh hơn.', [
       { text: 'Hủy', style: 'cancel' },
       faceIdReady
-        ? { text: 'Tắt Face ID', style: 'destructive', onPress: async () => { await SecureStore.deleteItemAsync(FACE_ID_ENABLED_KEY); setFaceIdReady(false); } }
+        ? { text: 'Tắt Face ID', style: 'destructive', onPress: async () => { await SecureStore.deleteItemAsync(FACE_ID_ENABLED_KEY); await SecureStore.deleteItemAsync(FACE_ID_TOKEN_KEY); setFaceIdReady(false); } }
         : { text: 'Bật Face ID', onPress: enableFaceId },
     ]);
   };
@@ -492,7 +506,7 @@ function AppContent() {
   };
 
   if (loading) return <SafeAreaView style={s.center}><ActivityIndicator color="#111" size="large" /><Text style={s.loadingText}>Đang tải lịch ca…</Text></SafeAreaView>;
-  if (!token || !schedule) return <ScreenTransition direction="back"><LoginScreen employeeCode={employeeCode} managerCode={managerCode} busy={busy} setEmployeeCode={setEmployeeCode} setManagerCode={setManagerCode} onLogin={login} /></ScreenTransition>;
+  if (!token || !schedule) return <ScreenTransition direction="back"><LoginScreen employeeCode={employeeCode} managerCode={managerCode} busy={busy} faceIdReady={faceIdReady} setEmployeeCode={setEmployeeCode} setManagerCode={setManagerCode} onLogin={login} onFaceId={loginWithFaceId} /></ScreenTransition>;
 
   const renderPerson = ({ item, index }: { item: Employee; index: number }) => {
     const initials = item.name.trim().split(/\s+/).slice(-1)[0]?.[0]?.toUpperCase() || '?';
@@ -532,8 +546,8 @@ function AppContent() {
   </SafeAreaView></ScreenTransition>;
 }
 
-function LoginScreen({ employeeCode, managerCode, busy, setEmployeeCode, setManagerCode, onLogin }: { employeeCode: string; managerCode: string; busy: boolean; setEmployeeCode: (value: string) => void; setManagerCode: (value: string) => void; onLogin: () => void }) {
-  return <SafeAreaView style={s.safe}><StatusBar barStyle="dark-content"/><KeyboardAvoidingView style={s.loginWrap} behavior={Platform.OS === 'ios' ? 'padding' : undefined}><FadeIn style={s.brand}><Image source={require('./assets/brand-logo.png')} style={s.logoImage} accessibilityLabel="Lịch Ca Manager"/><Text style={s.kicker}>QUẢN TRỊ LỊCH CA</Text><Text style={s.title}>Lịch ca</Text><Text style={s.sub}>Quản lý lịch làm việc đơn giản và rõ ràng</Text></FadeIn><FadeIn delay={100}><Text style={s.label}>MÃ NHÂN VIÊN</Text><TextInput value={employeeCode} onChangeText={setEmployeeCode} placeholder="Nhập mã nhân viên" placeholderTextColor="#aaa" autoCapitalize="characters" autoCorrect={false} style={s.input}/><Text style={s.label}>MÃ QUẢN LÝ</Text><TextInput value={managerCode} onChangeText={setManagerCode} placeholder="Nhập mã quản lý" placeholderTextColor="#aaa" secureTextEntry autoCorrect={false} style={s.input}/><AnimatedPressable style={s.primary} onPress={onLogin} disabled={busy}>{busy ? <ActivityIndicator color="white"/> : <><Text style={s.primaryText}>Đăng nhập</Text><Ionicons name="arrow-forward" size={18} color="white"/></>}</AnimatedPressable><Text style={s.loginFoot}>Đăng nhập trước, sau đó mở bánh răng để cài đặt Face ID.</Text></FadeIn></KeyboardAvoidingView></SafeAreaView>;
+function LoginScreen({ employeeCode, managerCode, busy, faceIdReady, setEmployeeCode, setManagerCode, onLogin, onFaceId }: { employeeCode: string; managerCode: string; busy: boolean; faceIdReady: boolean; setEmployeeCode: (value: string) => void; setManagerCode: (value: string) => void; onLogin: () => void; onFaceId: () => void }) {
+  return <SafeAreaView style={s.safe}><StatusBar barStyle="dark-content"/><KeyboardAvoidingView style={s.loginWrap} behavior={Platform.OS === 'ios' ? 'padding' : undefined}><FadeIn style={s.brand}><Image source={require('./assets/brand-logo.png')} style={s.logoImage} accessibilityLabel="Lịch Ca Manager"/><Text style={s.kicker}>QUẢN TRỊ LỊCH CA</Text><Text style={s.title}>Lịch ca</Text><Text style={s.sub}>Quản lý lịch làm việc đơn giản và rõ ràng</Text></FadeIn><FadeIn delay={100}><Text style={s.label}>MÃ NHÂN VIÊN</Text><TextInput value={employeeCode} onChangeText={setEmployeeCode} placeholder="Nhập mã nhân viên" placeholderTextColor="#aaa" autoCapitalize="characters" autoCorrect={false} style={s.input}/><Text style={s.label}>MÃ QUẢN LÝ</Text><TextInput value={managerCode} onChangeText={setManagerCode} placeholder="Nhập mã quản lý" placeholderTextColor="#aaa" secureTextEntry autoCorrect={false} style={s.input}/><AnimatedPressable style={s.primary} onPress={onLogin} disabled={busy}>{busy ? <ActivityIndicator color="white"/> : <><Text style={s.primaryText}>Đăng nhập</Text><Ionicons name="arrow-forward" size={18} color="white"/></>}</AnimatedPressable>{faceIdReady && <AnimatedPressable style={s.faceIdButton} onPress={onFaceId} disabled={busy}><Ionicons name="scan-outline" size={21} color="#24364B"/><Text style={s.faceIdText}>Đăng nhập bằng Face ID</Text></AnimatedPressable>}<Text style={s.loginFoot}>{faceIdReady ? 'Bạn có thể quét Face ID hoặc nhập mã quản lý để đăng nhập.' : 'Đăng nhập trước, sau đó mở bánh răng để cài đặt Face ID.'}</Text></FadeIn></KeyboardAvoidingView></SafeAreaView>;
 }
 
 function EditModal({ edit, period, busy, onClose, onChange, onSave }: { edit: Employee | null; period: string; busy: boolean; onClose: () => void; onChange: (person: Employee | null) => void; onSave: () => void }) {
