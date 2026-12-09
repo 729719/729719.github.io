@@ -11,7 +11,7 @@ import { Ionicons } from '@expo/vector-icons';
 
 const API = 'https://lichca-api.phaivan6593.workers.dev';
 const TOKEN_KEY = 'lichca-manager-token';
-const CODES = ['', '0600_9', '0830_9', '1400_9', '2200_9', 'RDO', 'PH', 'AL', 'BD', 'TIL', 'TIL/AL'];
+const CODES = ['', '0600_9', '0830_9', '0830_10', '1100_9', '1200_9', '1400_9', '2200_9', 'RDO', 'PH', 'AL', 'BD', 'TIL', 'TIL/AL'];
 const isSupportedShift = (code: string) => CODES.includes(code) || /^(?:[01]\d|2[0-3])[0-5]\d_\d+$/.test(code);
 const SHIFT_GROUPS = [
   { code: '0600_9', title: 'Ca sáng', time: '06:00', color: '#dff2e8' },
@@ -61,6 +61,7 @@ const prettyPeriod = (period: string) => {
   return `21/${pad(parsed.month)} – 20/${pad(nextMonth)}${nextYear}`;
 };
 const errorText = (error: unknown, fallback: string) => error instanceof Error && error.message ? error.message : fallback;
+const cleanCode = (value: unknown) => String(value ?? '').trim().replace(/\.0$/, '');
 const apiErrorText: Record<string, string> = {
   unauthorized: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
   invalid_employee_code: 'Mã nhân viên không đúng.',
@@ -351,38 +352,31 @@ function AppContent() {
       if (!sheet) throw new Error('Tệp Excel không có trang tính.');
       const rows: any[][] = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
       if (rows.length < 2) throw new Error('Tệp không có dữ liệu nhân viên.');
-      const headers = rows[0].map((value: any) => String(value).trim().toLowerCase());
-      const indexes = { eid: headers.indexOf('eid'), name: headers.indexOf('name'), department: headers.indexOf('department') };
-      if (indexes.eid < 0 || indexes.name < 0 || indexes.department < 0) throw new Error('Dòng đầu phải có cột eid, name, department và các cột ngày tiếp theo.');
-      const dateColumns = headers.map((header: string, index: number) => ({ header, index })).filter(item => /^\d{4}-\d{2}-\d{2}$/.test(item.header));
-      const targetPeriod = dateColumns.length ? `${dateColumns[0].header.slice(0, 7)}-21` : period;
-      const expectedDates = dateHeaders(targetPeriod);
+      const expectedDates = dateHeaders(period);
       const errors: string[] = [];
       const warnings: string[] = [];
-      if (!parsePeriod(targetPeriod)) errors.push('Ngày bắt đầu kỳ không đúng YYYY-MM-21.');
-      if (dateColumns.map(item => item.header).join('|') !== expectedDates.join('|')) errors.push(`Cột ngày không khớp kỳ ${targetPeriod}; cần đủ ${expectedDates.length} ngày từ 21 đến 20.`);
-      const existing = new Map(schedule.roster.map(person => [person.eid.trim(), person]));
+      if (rows[0].length < expectedDates.length + 3) errors.push(`Bảng cần có 3 cột thông tin và ${expectedDates.length} cột ngày của kỳ đang chọn.`);
       const seen = new Set<string>();
       const imported: Employee[] = [];
       rows.slice(1).forEach((row, rowIndex) => {
-        if (row.every((value: any) => String(value).trim() === '')) return;
+        if (row.every((value: any) => cleanCode(value) === '')) return;
         const line = rowIndex + 2;
-        const eid = String(row[indexes.eid] ?? '').trim();
-        const name = String(row[indexes.name] ?? '').trim();
+        const eid = cleanCode(row[0]);
+        const name = cleanCode(row[1]);
         if (!eid) { errors.push(`Dòng ${line}: thiếu eid.`); return; }
+        if (!name) { errors.push(`Dòng ${line}: thiếu tên nhân viên.`); return; }
         if (seen.has(eid)) errors.push(`Dòng ${line}: eid ${eid} bị trùng.`);
         seen.add(eid);
-        const match = existing.get(eid);
-        if (!match) errors.push(`Dòng ${line}: eid ${eid} không có trong danh sách nhân viên.`);
-        else if (name && name.toLowerCase() !== match.name.toLowerCase()) errors.push(`Dòng ${line}: tên không khớp với eid ${eid} (${match.name}).`);
-        const shifts = dateColumns.map(({ index }) => String(row[index] ?? '').trim());
+        const department = cleanCode(row[2]) || 'Other';
+        const shifts = Array.from({ length: expectedDates.length }, (_, index) => cleanCode(row[index + 3]));
         if (shifts.length !== expectedDates.length) errors.push(`Dòng ${line}: số ngày ca không khớp kỳ.`);
         shifts.forEach((code, day) => { if (!isSupportedShift(code)) errors.push(`Dòng ${line}, ${expectedDates[day] || `ngày ${day + 1}`}: mã ca “${code}” không hợp lệ.`); });
-        imported.push({ eid, name: match?.name || name, department: match?.department || String(row[indexes.department] ?? '').trim(), shifts });
+        imported.push({ eid, name, department, shifts });
       });
       if (imported.length < 1 || imported.length > 500) errors.push('Danh sách cần từ 1 đến 500 nhân viên.');
-      if (imported.length !== schedule.roster.length) warnings.push(`Tệp có ${imported.length} nhân viên; danh sách hiện có ${schedule.roster.length}. Chỉ các nhân viên trong tệp sẽ được gửi.`);
-      setPreview({ periodStart: targetPeriod, fileName: result.assets[0].name || 'lich-ca.xlsx', headerDayNumbers: expectedDates.map(date => Number(date.slice(-2))), roster: imported, errors, warnings });
+      if (!imported.some(person => person.eid === cleanCode(employeeCode))) errors.push('Workbook cần giữ lại dòng mã nhân viên đang đăng nhập để duy trì phiên quản lý.');
+      if (imported.length !== schedule.roster.length) warnings.push(`Tệp có ${imported.length} nhân viên; danh sách hiện có ${schedule.roster.length}. Khi xác nhận, lịch hiện tại sẽ được thay toàn bộ.`);
+      setPreview({ periodStart: period, fileName: result.assets[0].name || 'lich-ca.xlsx', headerDayNumbers: expectedDates.map(date => Number(date.slice(-2))), roster: imported, errors, warnings });
     } catch (error) { Alert.alert('Không đọc được Excel', errorText(error, 'Tệp không hợp lệ.')); }
   };
 
