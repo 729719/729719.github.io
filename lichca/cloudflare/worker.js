@@ -6,7 +6,8 @@ const SESSION_TTL_SECONDS = 12 * 60 * 60;
 const LOGIN_WINDOW_SECONDS = 15 * 60;
 const MAX_LOGIN_ATTEMPTS = 10;
 const MAX_BODY_BYTES = 2_000_000;
-const VALID_SHIFTS = new Set(["", "0600_9", "0830_9", "1400_9", "2200_9", "RDO", "PH", "AL", "BD", "TIL"]);
+const VALID_SHIFTS = new Set(["", "0600_9", "0830_9", "1400_9", "2200_9", "RDO", "PH", "AL", "BD", "TIL", "TIL/AL"]);
+const isValidShift = (value) => VALID_SHIFTS.has(value) || /^(?:[01]\d|2[0-3])[0-5]\d_\d+$/.test(value);
 const encoder = new TextEncoder();
 
 function json(data, status, origin = "") {
@@ -166,7 +167,7 @@ async function updateSchedule(request, env, origin, session) {
         typeof person.name !== "string" || !person.name.trim() || person.name.length > 160 ||
         typeof person.department !== "string" || !person.department.trim() || person.department.length > 80 ||
         !Array.isArray(person.shifts) || person.shifts.length !== cycleLength ||
-        !person.shifts.every((shift) => typeof shift === "string" && VALID_SHIFTS.has(shift)) || seen.has(person.eid)) return false;
+        !person.shifts.every((shift) => typeof shift === "string" && isValidShift(shift)) || seen.has(person.eid)) return false;
     seen.add(person.eid);
     return true;
   });

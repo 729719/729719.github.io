@@ -23,7 +23,8 @@ Use `.xlsx` files, first worksheet, with one header row and one employee per fol
 
 - Blank / empty string
 - `0600_9`, `0830_9`, `1400_9`, `2200_9`
-- `RDO`, `PH`, `AL`, `BD`, `TIL`
+- `RDO`, `PH`, `AL`, `BD`, `TIL`, `TIL/AL`
+- Các mã ca theo giờ dạng `HHMM_số`, ví dụ `1730_9` hoặc `0600_10`
 
 The app checks the period dates, duplicate IDs, employee ID membership in the current roster, employee name match, shift length, and every shift code before enabling confirmation. An imported workbook replaces the full server roster for its period; omissions are not silently filled. Export creates the current period workbook; “Mẫu kỳ mới” creates a blank-shift workbook for the next 21-to-20 period.
 

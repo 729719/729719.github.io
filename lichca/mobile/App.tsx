@@ -11,7 +11,8 @@ import { Ionicons } from '@expo/vector-icons';
 
 const API = 'https://lichca-api.phaivan6593.workers.dev';
 const TOKEN_KEY = 'lichca-manager-token';
-const CODES = ['', '0600_9', '0830_9', '1400_9', '2200_9', 'RDO', 'PH', 'AL', 'BD', 'TIL'];
+const CODES = ['', '0600_9', '0830_9', '1400_9', '2200_9', 'RDO', 'PH', 'AL', 'BD', 'TIL', 'TIL/AL'];
+const isSupportedShift = (code: string) => CODES.includes(code) || /^(?:[01]\d|2[0-3])[0-5]\d_\d+$/.test(code);
 const SHIFT_GROUPS = [
   { code: '0600_9', title: 'Ca sáng', time: '06:00', color: '#dff2e8' },
   { code: '1400_9', title: 'Ca chiều', time: '14:00', color: '#fff0d8' },
@@ -111,7 +112,7 @@ const normalizeSchedule = (value: ApiSchedule): Schedule => {
       department: typeof person.department === 'string' ? person.department.trim() : '',
       shifts: Array.from({ length: days }, (_, day) => {
         const code = rawShifts[day];
-        return typeof code === 'string' && CODES.includes(code) ? code : '';
+        return typeof code === 'string' && isSupportedShift(code) ? code : '';
       }),
     };
   });
@@ -297,7 +298,7 @@ function AppContent() {
         if (!person.name.trim()) throw new Error(`Thiếu tên nhân viên (${eid}).`);
         if (!person.department.trim()) throw new Error(`Thiếu bộ phận của ${person.name}.`);
         if (person.shifts.length !== dates.length) throw new Error(`${person.name}: số ngày ca không khớp kỳ.`);
-        if (person.shifts.some(code => !CODES.includes(code))) throw new Error(`${person.name}: có mã ca không hợp lệ.`);
+        if (person.shifts.some(code => !isSupportedShift(code))) throw new Error(`${person.name}: có mã ca không hợp lệ.`);
       }
       await req('/api/schedule', token, { method: 'PUT', body: JSON.stringify({ periodStart: targetPeriod, roster }) });
       await loadSchedule(token);
@@ -376,7 +377,7 @@ function AppContent() {
         else if (name && name.toLowerCase() !== match.name.toLowerCase()) errors.push(`Dòng ${line}: tên không khớp với eid ${eid} (${match.name}).`);
         const shifts = dateColumns.map(({ index }) => String(row[index] ?? '').trim());
         if (shifts.length !== expectedDates.length) errors.push(`Dòng ${line}: số ngày ca không khớp kỳ.`);
-        shifts.forEach((code, day) => { if (!CODES.includes(code)) errors.push(`Dòng ${line}, ${expectedDates[day] || `ngày ${day + 1}`}: mã ca “${code}” không hợp lệ.`); });
+        shifts.forEach((code, day) => { if (!isSupportedShift(code)) errors.push(`Dòng ${line}, ${expectedDates[day] || `ngày ${day + 1}`}: mã ca “${code}” không hợp lệ.`); });
         imported.push({ eid, name: match?.name || name, department: match?.department || String(row[indexes.department] ?? '').trim(), shifts });
       });
       if (imported.length < 1 || imported.length > 500) errors.push('Danh sách cần từ 1 đến 500 nhân viên.');
@@ -401,7 +402,7 @@ function AppContent() {
       if (!importedIds.has(employeeCode.trim())) errors.push('PDF không có mã nhân viên của quản lý đang đăng nhập; không thể đồng bộ.');
       parsed.roster.forEach((person, index) => {
         person.shifts.forEach((code, day) => {
-          if (!CODES.includes(code)) errors.push(`Dòng PDF ${index + 1}, ngày thứ ${day + 1}: mã ca “${code}” không được app hỗ trợ.`);
+          if (!isSupportedShift(code)) errors.push(`Dòng PDF ${index + 1}, ngày thứ ${day + 1}: mã ca “${code}” không được app hỗ trợ.`);
         });
       });
       const roster: Employee[] = parsed.roster.map(person => ({ eid: person.eid, name: person.name, department: person.department, shifts: person.shifts }));
