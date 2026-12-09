@@ -342,6 +342,15 @@ function AppContent() {
     } finally { setBusy(false); }
   };
 
+  const openFaceIdSettings = () => {
+    Alert.alert('Cài đặt Face ID', faceIdReady ? 'Face ID đang được bật cho app Lịch Ca Manager.' : 'Bật Face ID để lần sau mở app nhanh hơn.', [
+      { text: 'Hủy', style: 'cancel' },
+      faceIdReady
+        ? { text: 'Tắt Face ID', style: 'destructive', onPress: async () => { await SecureStore.deleteItemAsync(FACE_ID_ENABLED_KEY); setFaceIdReady(false); } }
+        : { text: 'Bật Face ID', onPress: enableFaceId },
+    ]);
+  };
+
   const save = async (roster: Employee[], targetPeriod = period): Promise<boolean> => {
     if (!token || !schedule) return false;
     const dates = dateHeaders(targetPeriod);
@@ -491,7 +500,7 @@ function AppContent() {
   };
 
   return <ScreenTransition direction="forward"><SafeAreaView style={[s.safe, visualStyles.dashboardSafe]}><StatusBar barStyle="dark-content" /><ScrollView contentContainerStyle={[s.dashboard, visualStyles.dashboardContent]} keyboardShouldPersistTaps="handled">
-    <FadeIn><View style={[s.top, visualStyles.top]}><View style={dateMenuStyles.headingBlock}><Text style={s.kicker}>QUẢN TRỊ LỊCH CA</Text><Text style={[s.title, visualStyles.title]}>Nhân sự</Text><Text style={dateMenuStyles.todayText}>Hôm nay · {todayLabel}</Text></View><View style={faceIdStyles.topActions}><AnimatedPressable style={[faceIdStyles.topButton, visualStyles.faceIdTopButton]} onPress={enableFaceId} disabled={busy}><Ionicons name={faceIdReady ? "checkmark-circle-outline" : "finger-print-outline"} size={18} color="#24364B"/><Text style={faceIdStyles.topText}>{faceIdReady ? 'Face ID đã bật' : 'Cài Face ID'}</Text></AnimatedPressable><AnimatedPressable style={[s.iconBtn, visualStyles.logoutButton]} onPress={() => Alert.alert('Đăng xuất', 'Bạn muốn đăng xuất khỏi thiết bị này?', [{ text: 'Hủy', style: 'cancel' }, { text: 'Đăng xuất', style: 'destructive', onPress: logout }])}><Ionicons name="log-out-outline" size={20} color="#24364B" /></AnimatedPressable></View></View></FadeIn>
+    <FadeIn><View style={[s.top, visualStyles.top]}><View style={dateMenuStyles.headingBlock}><Text style={s.kicker}>QUẢN TRỊ LỊCH CA</Text><Text style={[s.title, visualStyles.title]}>Nhân sự</Text><Text style={dateMenuStyles.todayText}>Hôm nay · {todayLabel}</Text></View><View style={faceIdStyles.topActions}><AnimatedPressable style={[s.iconBtn, visualStyles.settingsButton]} onPress={openFaceIdSettings} disabled={busy}><Ionicons name="settings-outline" size={20} color="#24364B" /></AnimatedPressable><AnimatedPressable style={[s.iconBtn, visualStyles.logoutButton]} onPress={() => Alert.alert('Đăng xuất', 'Bạn muốn đăng xuất khỏi thiết bị này?', [{ text: 'Hủy', style: 'cancel' }, { text: 'Đăng xuất', style: 'destructive', onPress: logout }])}><Ionicons name="log-out-outline" size={20} color="#24364B" /></AnimatedPressable></View></View></FadeIn>
     <FadeIn key={period} delay={60}><View style={[s.periodCard, visualStyles.periodCard]}><View style={s.periodHead}><View><Text style={s.cardKicker}>KỲ LỊCH ĐANG XEM</Text><Text style={s.periodText}>{prettyPeriod(period)}</Text></View><AnimatedPressable style={[s.periodArrow, visualStyles.periodArrow]} onPress={() => { const next = nextPeriod(period); Alert.alert('Chuyển kỳ lịch', `Tạo kỳ tiếp theo ${prettyPeriod(next)} với các ca trống?`, [{ text: 'Hủy', style: 'cancel' }, { text: 'Tạo kỳ trống', onPress: async () => { const ok = await save(blankRoster(schedule.roster, next), next); if (ok) setPeriod(next); } }]); }}><Ionicons name="chevron-forward" size={18} color="white" /></AnimatedPressable></View><Text style={s.periodHint}>{schedule.roster.length} nhân viên · {dateHeaders(period).length} ngày</Text></View></FadeIn>
     <View style={dateMenuStyles.toolsWrap}><Pressable style={dateMenuStyles.toolsToggle} onPress={() => setToolMenuVisible(visible => !visible)} accessibilityRole="button" accessibilityLabel={toolMenuVisible ? 'Ẩn công cụ' : 'Mở công cụ'} accessibilityState={{ expanded: toolMenuVisible }}><Ionicons name="options-outline" size={17} color="#24364B"/><Text style={dateMenuStyles.toolsToggleText}>Công cụ</Text><RotatingChevron expanded={toolMenuVisible} color="#708096"/></Pressable><AnimatedCollapsible visible={toolMenuVisible}><View style={[s.actions, visualStyles.actions]}><AnimatedPressable style={[s.action, visualStyles.action]} onPress={importExcel}><Ionicons name="cloud-upload-outline" size={18} color="#24364B"/><Text style={s.actionText}>Nhập Excel</Text></AnimatedPressable><AnimatedPressable style={[s.action, visualStyles.action]} onPress={importPdf} disabled={pdfReading}><Ionicons name="document-text-outline" size={18} color="#24364B"/><Text style={s.actionText}>{pdfReading ? 'Đang đọc PDF…' : 'Nhập PDF'}</Text></AnimatedPressable><AnimatedPressable style={[s.action, visualStyles.action]} onPress={template}><Ionicons name="document-outline" size={18} color="#24364B"/><Text style={s.actionText}>Mẫu kỳ mới</Text></AnimatedPressable><AnimatedPressable style={[s.action, visualStyles.action]} onPress={() => exportWorkbook(schedule.roster, period, `lich-ca-${period}.xlsx`)}><Ionicons name="download-outline" size={18} color="#24364B"/><Text style={s.actionText}>Xuất Excel</Text></AnimatedPressable></View></AnimatedCollapsible></View>
     <FadeIn delay={140}><View style={[s.search, visualStyles.search]}><Ionicons name="search" size={18} color="#708096"/><TextInput value={query} onChangeText={setQuery} placeholder="Tìm mã, tên hoặc bộ phận" placeholderTextColor="#8995A5" style={s.searchInput}/>{query ? <Pressable onPress={() => setQuery('')}><Ionicons name="close-circle" size={18} color="#999"/></Pressable> : null}</View></FadeIn>
@@ -541,7 +550,7 @@ const visualStyles = StyleSheet.create({
   dashboardSafe: { backgroundColor: '#F3F6FA' },
   dashboardContent: { paddingBottom: 36 },
   top: { paddingHorizontal: 22, paddingTop: 15, paddingBottom: 15, alignItems: 'center' },
-  faceIdTopButton: { backgroundColor: '#EEF3F8', borderWidth: 1, borderColor: '#DDE5EE' },
+  settingsButton: { backgroundColor: '#EEF3F8', borderWidth: 1, borderColor: '#DDE5EE' },
   title: { color: '#1B2B40', fontSize: 34, letterSpacing: -0.6 },
   logoutButton: { backgroundColor: '#E8EDF4', borderWidth: 1, borderColor: '#DFE5ED' },
   periodCard: { backgroundColor: '#1B2D45', borderRadius: 22, marginHorizontal: 18, padding: 21, shadowColor: '#15253A', shadowOpacity: 0.18, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 6 },
