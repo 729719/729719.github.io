@@ -24,8 +24,13 @@ export async function readRosterPdfFile(uri: string, filename: string, fallbackP
     throw new Error('PDF vượt quá 20 MB. Hãy chọn bản xuất trực tiếp từ Excel có dung lượng nhỏ hơn.');
   }
   const base64 = await FileSystem.readAsStringAsync(uri, { encoding: FileSystem.EncodingType.Base64 });
-  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.js');
-  const task = (pdfjs.getDocument as any)({ data: decodeBase64(base64), disableWorker: true, enableXfa: false, useSystemFonts: true });
+  const [pdfjs, workerModule] = await Promise.all([
+    import('pdfjs-dist/legacy/build/pdf.js'),
+    import('pdfjs-dist/legacy/build/pdf.worker.js'),
+  ]);
+  (globalThis as any).pdfjsWorker = (workerModule as any).default ?? workerModule;
+  pdfjs.GlobalWorkerOptions.workerSrc = 'pdf.worker.js';
+  const task = (pdfjs.getDocument as any)({ data: decodeBase64(base64), enableXfa: false, useSystemFonts: true });
   try {
     const document = await task.promise;
     if (document.numPages !== 1) throw new Error(`Mẫu PDF lịch hiện hỗ trợ 1 trang; tệp này có ${document.numPages} trang.`);
