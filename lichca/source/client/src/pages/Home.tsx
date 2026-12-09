@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDownToLine, ArrowRight, Bell, CalendarDays, Check, ChevronDown, Cloud, FileSpreadsheet, Hammer, KeyRound, LoaderCircle, LogOut, Search, Upload, Users, Wrench } from "lucide-react";
+import { ArrowDownToLine, ArrowRight, Bell, CalendarDays, Check, ChevronDown, Cloud, FileSpreadsheet, Hammer, IdCard, KeyRound, LoaderCircle, LogOut, Search, Upload, Users, Wrench } from "lucide-react";
 import MonthlyLunarCalendar from "@/components/MonthlyLunarCalendar";
 import PdfRosterPreview from "@/components/PdfRosterPreview";
 import { apiUrl } from "@/lib/api-base";
@@ -254,7 +254,7 @@ export default function Home() {
   if (loadingPhase !== "hidden") return <div className={`auth-loading ${loadingPhase === "exiting" ? "auth-loading-exit" : ""}`}><div className="auth-loading-logo" aria-label="Đang khởi động"><div className="tool-loader"><div className="tool-halo halo-one" /><div className="tool-halo halo-two" /><div className="tool-gear gear-one" /><div className="tool-gear gear-two" /><div className="tool-nut nut-one" /><div className="tool-nut nut-two" /><div className="tool-spark spark-one" /><div className="tool-spark spark-two" /><div className="tool-spark spark-three" /><div className="tool-spark spark-four" /><div className="tool-spark spark-five" /><div className="tool-impact" /><div className="tool-wrench"><Wrench size={58} strokeWidth={2.2} /></div><div className="tool-hammer"><Hammer size={55} strokeWidth={2.2} /></div></div></div></div>;
   if (!employee) return <><main className="login-shell">
     <section className="login-card">
-      <div className="brand-mark"><CalendarDays size={24} strokeWidth={2.4} /></div>
+      <div className="login-brand-row"><div className="brand-mark"><CalendarDays size={24} strokeWidth={2.4} /></div><button id="manager-login-icon" type="button" className={`login-id-button ${managerMode ? "active" : ""}`} aria-label={managerMode ? "Đóng đăng nhập quản lý" : "Mở đăng nhập bằng mã quản lý"} aria-pressed={managerMode} title={managerMode ? "Đóng đăng nhập quản lý" : "Mở đăng nhập bằng mã quản lý"} disabled={loginLoading} onClick={() => { setManagerMode(value => !value); setManagerCode(""); setLoginError(""); }}><IdCard size={19} /></button></div>
       <p className="eyebrow">CỔNG THÔNG TIN NHÂN VIÊN</p>
       <h1>Lịch ca,<br /><span>rõ ràng mỗi ngày.</span></h1>
       <p className="login-copy">Đăng nhập bằng mã nhân viên để xem ca của bạn và lịch trong kỳ.</p>
