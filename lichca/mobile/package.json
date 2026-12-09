@@ -26,6 +26,7 @@
     "expo-widgets": "~57.0.28",
     "pdfjs-dist": "3.11.174",
     "react": "19.2.3",
+    "react-dom": "19.2.3",
     "react-native": "0.86.3",
     "xlsx": "^0.18.5"
   },
