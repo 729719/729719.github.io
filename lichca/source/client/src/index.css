@@ -298,3 +298,27 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:#111
 .login-id-button{width:38px;height:38px;border:1px solid #dedede;border-radius:10px;background:#fff;color:#555;display:grid;place-items:center;transition:transform .18s ease,border-color .18s ease,background-color .18s ease,color .18s ease}
 .login-id-button:hover,.login-id-button.active{background:#111;color:#fff;border-color:#111;transform:translateY(-1px)}
 .login-id-button:disabled{opacity:.65;cursor:wait;transform:none}
+
+
+/* Lich ca brand reveal inspired by the supplied intro reference. */
+.auth-loading{position:fixed;inset:0;z-index:9999;min-height:100vh;min-height:100svh;overflow:hidden;isolation:isolate;background:#090d12}
+.auth-loading::before{content:"";position:absolute;z-index:0;right:0;bottom:0;left:0;height:42%;background:linear-gradient(112deg,#0d69cb 0%,#1682ed 53%,#0867c6 100%);transform:translateY(102%);animation:lichca-panel-rise .92s .22s cubic-bezier(.19,1,.22,1) forwards}
+.auth-loading-logo{position:absolute;inset:0;z-index:1;display:grid;place-items:center;filter:none}
+.lichca-intro-stage{position:relative;isolation:isolate;width:100%;min-height:100vh;min-height:100svh;display:grid;place-items:center;overflow:hidden}
+.lichca-intro-lines{position:absolute;inset:0;z-index:0;pointer-events:none}
+.lichca-intro-lines::before,.lichca-intro-lines::after{content:"";position:absolute;top:50%;width:calc(50% - 54px);height:1px;background:linear-gradient(90deg,transparent,#d9edff 55%,#fff);transform:scaleX(0);animation:lichca-line-reveal .78s .38s cubic-bezier(.22,1,.36,1) forwards}
+.lichca-intro-lines::before{left:0;transform-origin:left center}
+.lichca-intro-lines::after{right:0;transform-origin:right center;background:linear-gradient(270deg,transparent,#d9edff 55%,#fff);animation-name:lichca-line-reveal-reverse}
+.lichca-intro-brand{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:0;color:#fff;text-align:center}
+.lichca-intro-badge{width:76px;height:76px;display:grid;place-items:center;border:1px solid #ffffffc9;border-radius:23px;background:linear-gradient(145deg,#172635,#0a111a);color:#fff;box-shadow:0 0 0 6px #ffffff12,0 15px 42px #0005;opacity:0;transform:scale(.78) rotate(-7deg);animation:lichca-badge-reveal .68s .08s cubic-bezier(.22,1,.36,1) forwards}
+.lichca-intro-title{margin:16px 0 3px;color:#fff;font-size:27px;line-height:1.1;font-weight:750;letter-spacing:-.045em;opacity:0;transform:translateY(8px);animation:lichca-word-reveal .48s .4s cubic-bezier(.22,1,.36,1) forwards}
+.lichca-intro-tagline{color:#e1efff;font-size:12px;letter-spacing:.015em;opacity:0;transform:translateY(6px);animation:lichca-word-reveal .46s .55s cubic-bezier(.22,1,.36,1) forwards}
+.lichca-intro-footer{position:absolute;z-index:2;right:16px;bottom:28px;left:16px;display:flex;align-items:center;justify-content:center;gap:8px;color:#f5faff;font-size:8px;font-weight:700;letter-spacing:.16em;text-align:center;opacity:0;animation:lichca-word-reveal .48s .68s ease-out forwards}
+.lichca-intro-footer i{width:3px;height:3px;border-radius:50%;background:#d6eaff}
+@keyframes lichca-panel-rise{to{transform:translateY(0)}}
+@keyframes lichca-line-reveal{to{transform:scaleX(1)}}
+@keyframes lichca-line-reveal-reverse{to{transform:scaleX(1)}}
+@keyframes lichca-badge-reveal{to{opacity:1;transform:scale(1) rotate(0)}}
+@keyframes lichca-word-reveal{to{opacity:1;transform:translateY(0)}}
+@media(max-width:420px){.lichca-intro-badge{width:70px;height:70px;border-radius:21px}.lichca-intro-title{font-size:25px}.lichca-intro-footer{font-size:7px;letter-spacing:.12em}}
+@media(prefers-reduced-motion:reduce){.auth-loading::before{animation:none;transform:translateY(0)}.lichca-intro-lines::before,.lichca-intro-lines::after,.lichca-intro-badge,.lichca-intro-title,.lichca-intro-tagline,.lichca-intro-footer{animation:none;opacity:1;transform:none}}
