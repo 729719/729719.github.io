@@ -303,5 +303,5 @@ export default function Home() {
         <footer className="page-footer"><span>CA LÀM <b>·</b> Chu kỳ 21 → 20</span><span><span className="footer-status" />{status}</span></footer>
       </main>
     </div>
-  </div>{postLoginIntro ? <div className="post-login-intro" role="status" aria-label="Đang mở Lịch ca"><div className="auth-loading-logo"><div className="lichca-intro-stage"><div className="lichca-intro-lines" aria-hidden="true" /><div className="lichca-intro-brand"><div className="lichca-intro-badge"><CalendarDays size={37} strokeWidth={1.8} /></div><p className="lichca-intro-title">Lịch ca</p><span className="lichca-intro-tagline">Rõ ràng mỗi ngày</span></div><div className="lichca-intro-footer">LỊCH LÀM VIỆC <i /> DỄ DÀNG THEO DÕI</div></div></div></div> : null}{welcomeNotice}</>;
+  </div>{postLoginIntro ? <div className="post-login-intro" role="status" aria-label="Đang mở Lịch ca"><div className="auth-loading-logo"><div className="lichca-intro-stage"><div className="lichca-intro-lines" aria-hidden="true" /><div className="lichca-intro-brand"><div className="lichca-intro-badge"><CalendarDays size={37} strokeWidth={1.8} /></div><p className="lichca-intro-title">Lịch ca</p><span className="lichca-intro-tagline">Rõ ràng mỗi ngày</span></div></div></div></div> : null}{welcomeNotice}</>;
 }

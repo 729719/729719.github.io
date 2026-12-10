@@ -313,8 +313,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:#111
 .lichca-intro-badge{width:76px;height:76px;display:grid;place-items:center;border:1px solid #ffffffc9;border-radius:18px;background:linear-gradient(145deg,#4b5664,#1f2937);color:#fff;box-shadow:0 0 0 6px #1f293714,0 15px 35px #1f29371f;opacity:0;transform:scale(.78) rotate(-7deg);animation:lichca-badge-reveal .68s .08s cubic-bezier(.22,1,.36,1) forwards}
 .lichca-intro-title{margin:16px 0 3px;color:var(--navy);font-size:27px;line-height:1.1;font-weight:750;letter-spacing:-.045em;opacity:0;transform:translateY(8px);animation:lichca-word-reveal .48s .4s cubic-bezier(.22,1,.36,1) forwards}
 .lichca-intro-tagline{color:var(--muted);font-size:12px;letter-spacing:.015em;opacity:0;transform:translateY(6px);animation:lichca-word-reveal .46s .55s cubic-bezier(.22,1,.36,1) forwards}
-.lichca-intro-footer{position:absolute;z-index:2;right:16px;bottom:28px;left:16px;display:flex;align-items:center;justify-content:center;gap:8px;color:#596575;font-size:8px;font-weight:700;letter-spacing:.16em;text-align:center;opacity:0;animation:lichca-word-reveal .48s .68s ease-out forwards}
-.lichca-intro-footer i{width:3px;height:3px;border-radius:50%;background:#8b95a1}
+.post-login-intro{background:#fff}
+.post-login-intro::before{background:#fff}
 @keyframes lichca-panel-rise{to{transform:translateY(0)}}
 @keyframes lichca-line-reveal{to{transform:scaleX(1)}}
 @keyframes lichca-line-reveal-reverse{to{transform:scaleX(1)}}
