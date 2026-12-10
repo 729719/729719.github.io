@@ -6,6 +6,7 @@ import { apiUrl } from "@/lib/api-base";
 import { displayName } from "@/lib/roster-name";
 import { readRosterPdfFile } from "@/lib/read-roster-pdf";
 import { validatePdfPeriod } from "@/lib/roster-pdf";
+import { Hammer, Wrench } from "lucide-react";
 
 type Person = { eid: string; name: string; department: string; shifts: string[] };
 type UserRole = "employee" | "manager";
@@ -53,6 +54,7 @@ export default function Home() {
   const [loginLoading, setLoginLoading] = useState(false);
   const [showWelcomeNotice, setShowWelcomeNotice] = useState(() => !localStorage.getItem(guestWelcomeNoticeKey));
   const [loadingPhase, setLoadingPhase] = useState<"visible" | "exiting" | "hidden">("visible");
+  const [postLoginIntro, setPostLoginIntro] = useState(false);
   const [view, setView] = useState<"schedule" | "manage">("schedule");
   const [selectedDate, setSelectedDate] = useState(() => toIso(new Date()));
   const [expandedDailyShifts, setExpandedDailyShifts] = useState<Record<string, boolean>>({});
@@ -107,6 +109,12 @@ export default function Home() {
     const timer = window.setTimeout(() => setLoadingPhase("hidden"), 380);
     return () => window.clearTimeout(timer);
   }, [authLoading]);
+
+  useEffect(() => {
+    if (!postLoginIntro) return;
+    const timer = window.setTimeout(() => setPostLoginIntro(false), 1650);
+    return () => window.clearTimeout(timer);
+  }, [postLoginIntro]);
 
   useEffect(() => {
     if (!reminderEnabled || !employee || typeof Notification === "undefined" || Notification.permission !== "granted") return;
@@ -170,11 +178,11 @@ export default function Home() {
       const data = result.schedule as ScheduleState;
       sessionStorage.setItem("ca-session-token", result.token); sessionStorage.setItem("ca-lam-eid", cleanCode(loginCode));
       const employeeId = cleanCode(loginCode);
-      setSessionToken(result.token); setSignedIn(employeeId); setRole(result.role === "manager" ? "manager" : "employee"); setManagerCode(""); setDirty(false); editRevision.current = 0; setEditVersion(0); setRoster(data.roster); setPeriodStart(data.periodStart || seedPeriod); setReadyRoster(true); setShowWelcomeNotice(!hasSeenWelcomeNotice(employeeId)); setStatus("Đã đồng bộ lịch");
+      setSessionToken(result.token); setSignedIn(employeeId); setRole(result.role === "manager" ? "manager" : "employee"); setManagerCode(""); setDirty(false); editRevision.current = 0; setEditVersion(0); setRoster(data.roster); setPeriodStart(data.periodStart || seedPeriod); setReadyRoster(true); setShowWelcomeNotice(!hasSeenWelcomeNotice(employeeId)); setStatus("Đã đồng bộ lịch"); setPostLoginIntro(true);
     } catch (error) { setLoginError(error instanceof Error ? error.message : "Không thể kết nối máy chủ."); }
     finally { setLoginLoading(false); }
   };
-  const logout = () => { sessionStorage.removeItem("ca-session-token"); sessionStorage.removeItem("ca-lam-eid"); setSessionToken(""); setSignedIn(""); setRole("employee"); setManagerCode(""); setManagerMode(false); setDirty(false); setRoster([]); setReadyRoster(false); setView("schedule"); };
+  const logout = () => { sessionStorage.removeItem("ca-session-token"); sessionStorage.removeItem("ca-lam-eid"); setSessionToken(""); setSignedIn(""); setRole("employee"); setManagerCode(""); setManagerMode(false); setDirty(false); setRoster([]); setReadyRoster(false); setView("schedule"); setPostLoginIntro(false); };
 
   const writeWorkbook = async (targetRoster: Person[], targetPeriodStart: string) => {
     const XLSX = await import("xlsx");
@@ -251,7 +259,7 @@ export default function Home() {
   const dismissWelcomeNotice = () => { localStorage.setItem(signedIn ? welcomeNoticeKey(signedIn) : guestWelcomeNoticeKey, "1"); setShowWelcomeNotice(false); };
   const welcomeNotice = showWelcomeNotice ? <div className="welcome-notice-layer" role="dialog" aria-modal="true" aria-labelledby="welcome-notice-title"><section className="welcome-notice-card"><button type="button" className="welcome-notice-close" aria-label="Đóng thông báo" title="Đóng thông báo" onClick={dismissWelcomeNotice}>×</button><div className="welcome-notice-icon"><CalendarDays size={22} /></div><p className="welcome-notice-kicker">LỜI NHẮN NHỎ</p><h2 id="welcome-notice-title">Chào anh em!</h2><p className="welcome-notice-lead">Vào xem lịch ca thôi!</p><p>Web nhỏ này chỉ để mọi người tiện xem lịch ca mỗi ngày. Chúc anh em vào ca đúng giờ, làm việc vui vẻ và tan ca an toàn nhé!</p><button type="button" className="primary-button welcome-notice-button" onClick={dismissWelcomeNotice}>Đã đọc, vào xem lịch</button></section></div> : null;
 
-  if (loadingPhase !== "hidden") return <div className={`auth-loading ${loadingPhase === "exiting" ? "auth-loading-exit" : ""}`} role="status" aria-label="Đang mở Lịch ca"><div className="auth-loading-logo"><div className="lichca-intro-stage"><div className="lichca-intro-lines" aria-hidden="true" /><div className="lichca-intro-brand"><div className="lichca-intro-badge"><CalendarDays size={37} strokeWidth={1.8} /></div><p className="lichca-intro-title">Lịch ca</p><span className="lichca-intro-tagline">Rõ ràng mỗi ngày</span></div><div className="lichca-intro-footer">LỊCH LÀM VIỆC <i /> DỄ DÀNG THEO DÕI</div></div></div></div>;
+  if (loadingPhase !== "hidden") return <div className={`auth-loading ${loadingPhase === "exiting" ? "auth-loading-exit" : ""}`}><div className="auth-loading-logo" aria-label="Đang khởi động"><div className="tool-loader"><div className="tool-halo halo-one" /><div className="tool-halo halo-two" /><div className="tool-gear gear-one" /><div className="tool-gear gear-two" /><div className="tool-nut nut-one" /><div className="tool-nut nut-two" /><div className="tool-spark spark-one" /><div className="tool-spark spark-two" /><div className="tool-spark spark-three" /><div className="tool-spark spark-four" /><div className="tool-spark spark-five" /><div className="tool-impact" /><div className="tool-wrench"><Wrench size={58} strokeWidth={2.2} /></div><div className="tool-hammer"><Hammer size={55} strokeWidth={2.2} /></div></div></div></div>;
   if (!employee) return <><main className="login-shell">
     <section className="login-card">
       <div className="login-brand-row"><div className="brand-mark"><CalendarDays size={24} strokeWidth={2.4} /></div><button id="manager-login-icon" type="button" className={`login-id-button ${managerMode ? "active" : ""}`} aria-label={managerMode ? "Đóng đăng nhập quản lý" : "Mở đăng nhập bằng mã quản lý"} aria-pressed={managerMode} title={managerMode ? "Đóng đăng nhập quản lý" : "Mở đăng nhập bằng mã quản lý"} disabled={loginLoading} onClick={() => { setManagerMode(value => !value); setManagerCode(""); setLoginError(""); }}><IdCard size={19} /></button></div>
@@ -295,5 +303,5 @@ export default function Home() {
         <footer className="page-footer"><span>CA LÀM <b>·</b> Chu kỳ 21 → 20</span><span><span className="footer-status" />{status}</span></footer>
       </main>
     </div>
-  </div>{welcomeNotice}</>;
+  </div>{postLoginIntro ? <div className="post-login-intro" role="status" aria-label="Đang mở Lịch ca"><div className="auth-loading-logo"><div className="lichca-intro-stage"><div className="lichca-intro-lines" aria-hidden="true" /><div className="lichca-intro-brand"><div className="lichca-intro-badge"><CalendarDays size={37} strokeWidth={1.8} /></div><p className="lichca-intro-title">Lịch ca</p><span className="lichca-intro-tagline">Rõ ràng mỗi ngày</span></div><div className="lichca-intro-footer">LỊCH LÀM VIỆC <i /> DỄ DÀNG THEO DÕI</div></div></div></div> : null}{welcomeNotice}</>;
 }
