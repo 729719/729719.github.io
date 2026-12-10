@@ -113,3 +113,29 @@
     opacity: 0 !important;
   }
 }
+
+
+/* Puzzle-like magical assembly when the month grid appears or changes. */
+.month-calendar-day {
+  transform-origin: center;
+  backface-visibility: hidden;
+  animation: magic-puzzle-assemble 660ms cubic-bezier(.18,.82,.22,1) both;
+  animation-delay: calc(min(var(--cell-order, 0), 16) * 22ms);
+}
+.month-calendar-day:nth-child(7n + 1) { --puzzle-x: -15px; --puzzle-y: -11px; --puzzle-rotate: -7deg; }
+.month-calendar-day:nth-child(7n + 2) { --puzzle-x: 9px; --puzzle-y: -14px; --puzzle-rotate: 5deg; }
+.month-calendar-day:nth-child(7n + 3) { --puzzle-x: -12px; --puzzle-y: 12px; --puzzle-rotate: -5deg; }
+.month-calendar-day:nth-child(7n + 4) { --puzzle-x: 13px; --puzzle-y: 9px; --puzzle-rotate: 6deg; }
+.month-calendar-day:nth-child(7n + 5) { --puzzle-x: -8px; --puzzle-y: -13px; --puzzle-rotate: -4deg; }
+.month-calendar-day:nth-child(7n + 6) { --puzzle-x: 14px; --puzzle-y: -8px; --puzzle-rotate: 5deg; }
+.month-calendar-day:nth-child(7n) { --puzzle-x: -10px; --puzzle-y: 10px; --puzzle-rotate: -6deg; }
+
+@keyframes magic-puzzle-assemble {
+  0% { opacity: 0; filter: blur(2px); translate: var(--puzzle-x, 0) var(--puzzle-y, 0) -28px; rotate: var(--puzzle-rotate, 0deg); scale: .82; }
+  68% { opacity: 1; filter: blur(0); translate: 0 0 3px; rotate: 0deg; scale: 1.035; }
+  100% { opacity: 1; filter: none; translate: 0 0 0; rotate: 0deg; scale: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .month-calendar-day { animation: none !important; translate: none !important; rotate: none !important; scale: none !important; filter: none !important; }
+}

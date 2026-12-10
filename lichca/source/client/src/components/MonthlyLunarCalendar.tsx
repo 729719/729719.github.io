@@ -87,7 +87,7 @@ export default function MonthlyLunarCalendar({ days, shifts, selectedDate, onSel
     <div className="month-weekdays" aria-hidden="true">
       {weekdayLabels.map((label, index) => <span className={index > 4 ? "weekend-label" : ""} key={label}>{label}</span>)}
     </div>
-    <div className="month-calendar-grid" aria-label={monthTitle}>
+    <div className="month-calendar-grid" key={`${selectedYear}-${selectedMonth}`} aria-label={monthTitle}>
       {calendarDays.map((date, index) => {
         const isoDate = toIso(date);
         const dayIndex = shiftIndexByDate.get(isoDate);
