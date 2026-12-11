@@ -34,6 +34,14 @@ The **Nhập PDF** action reads the same one-page, text-layer roster PDF format 
 
 The app uses Expo SDK 57.0.23+ with `expo-build-properties` scene support enabled. This is required for the UIKit `UIScene` lifecycle used by iOS 27. After pulling source changes, create a fresh native build and sign/install that new IPA; updating GitHub does not update an already installed iPhone app.
 
+## Widget iOS “Ca hôm nay”
+
+Sau khi cài bản IPA mới, mở app và đăng nhập như bình thường. Trên iPhone, nhấn giữ vùng trống ở Màn hình chính, chọn **Sửa → Thêm tiện ích**, tìm **Lịch Ca Manager** rồi thêm widget **Ca hôm nay**. Widget cỡ vừa/lớn hiển thị ca, giờ bắt đầu và các thành viên cùng ca; cỡ nhỏ ưu tiên thông tin ca và một thành viên. Khi người dùng đăng xuất, dữ liệu widget được thay bằng lời nhắc đăng nhập.
+
+App cập nhật widget sau khi tải lịch thành công và khi được mở lại từ nền. Timeline đã tải sẽ tự chuyển sang lịch của ngày kế tiếp vào nửa đêm; iOS kiểm soát thời điểm vẽ lại nên không bảo đảm cập nhật tức thì. Nếu lịch trên máy chủ vừa thay đổi, mở app để tải lịch mới. Chỉ tên ca, ngày và tên/bộ phận thành viên cùng ca được lưu trong App Group trên thiết bị; mã phiên đăng nhập không chia sẻ với extension.
+
+Widget dùng App Group `group.com.lichca.manager`. Khi ký ứng dụng để cài lên iPhone, cần bật/đăng ký App Group này cho App ID `com.lichca.manager` và Widget Extension ID `com.lichca.manager.ExpoWidgetsTarget`, đồng thời dùng provisioning profile có entitlement tương ứng cho cả app và extension. IPA unsigned cần được ký lại bằng cấu hình có hỗ trợ App Group để widget hoạt động.
+
 The repository-root `codemagic.yaml` contains workflow `lichca-manager-ios`. In Codemagic, connect repository `729719/729719.github.io` and select this workflow. The workflow runs Expo prebuild and CocoaPods on macOS, archives the iOS app without signing, and packages an **unsigned** `LchCaManager-unsigned.ipa` artifact for ESign. It also creates `LchCaManager-unsigned.zip`, which contains that IPA, and preserves the `.app` and `.xcarchive` artifacts. No signing credential values are committed.
 
 Download the IPA artifact from the completed Codemagic build and import it into your ESign signing flow. An unsigned IPA is not installable until ESign signs it with a valid certificate/provisioning profile and any required device registration. If instead you want Codemagic to produce a directly installable IPA, configure your Apple Developer Team, distribution certificate/private key and matching provisioning profile for bundle ID `com.lichca.manager` in Codemagic, then enable signing/export there. This project has not been signed or submitted.

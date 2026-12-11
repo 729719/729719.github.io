@@ -9,6 +9,7 @@ import * as XLSX from 'xlsx';
 import { readRosterPdfFile } from './readPdf';
 import { validatePdfPeriod } from './pdfRoster';
 import { Ionicons } from '@expo/vector-icons';
+import { buildShiftWidgetTimeline, signedOutWidgetProps } from './shiftWidgetData';
 
 const API = 'https://lichca-api.phaivan6593.workers.dev';
 const TOKEN_KEY = 'lichca-manager-token';
@@ -275,9 +276,30 @@ function AppContent() {
 
   useEffect(() => {
     const updateToday = () => setToday(new Date());
-    const subscription = AppState.addEventListener('change', state => { if (state === 'active') updateToday(); });
+    const subscription = AppState.addEventListener('change', state => {
+      if (state === 'active') {
+        updateToday();
+        if (token) void loadSchedule(token).catch(() => undefined);
+      }
+    });
     return () => subscription.remove();
-  }, []);
+  }, [loadSchedule, token]);
+
+  useEffect(() => {
+    if (Platform.OS !== 'ios') return;
+    let active = true;
+    void import('./ShiftTodayWidget').then(({ default: shiftWidget }) => {
+      if (!active) return;
+      if (schedule && employeeCode.trim()) {
+        shiftWidget.updateTimeline(buildShiftWidgetTimeline(schedule, employeeCode.trim()));
+      } else if (!loading) {
+        shiftWidget.updateSnapshot({ ...signedOutWidgetProps, dateLabel: '' });
+      }
+    }).catch(() => {
+      // Expo Go does not include the native WidgetKit module; the production iOS build does.
+    });
+    return () => { active = false; };
+  }, [employeeCode, loading, schedule]);
 
   const login = async () => {
     if (!employeeCode.trim() || !managerCode) {
