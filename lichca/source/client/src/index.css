@@ -333,3 +333,14 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:#111
 .roster-collapse-toggle[aria-expanded="true"] svg{transform:rotate(180deg)}
 .roster-filters{padding:0 18px 13px;justify-content:flex-end}
 @media(max-width:760px){.roster-section-head{gap:9px}.roster-section-head h2{font-size:12px}.roster-section-head p{font-size:9px}.roster-collapse-toggle{min-height:32px;padding:0 8px;gap:5px;font-size:9px}.roster-filters{padding:0 12px 12px;justify-content:flex-start}.roster-filters select{max-width:100%}}
+
+
+/* Auto-hide the website's own navigation while reading; reveal it when scrolling upward. */
+@media(max-width:760px){
+  .app-shell .topbar,.app-shell .side-nav{transition:transform .24s ease,opacity .18s ease;will-change:transform}
+  .app-shell.chrome-hidden .topbar{transform:translateY(-110%);opacity:0;pointer-events:none}
+  .app-shell.chrome-hidden .side-nav{transform:translateY(calc(100% + 12px));opacity:0;pointer-events:none}
+}
+@media(prefers-reduced-motion:reduce){
+  .app-shell .topbar,.app-shell .side-nav{transition:none!important}
+}

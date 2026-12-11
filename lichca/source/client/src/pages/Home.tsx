@@ -74,6 +74,7 @@ export default function Home() {
   const [pdfReading, setPdfReading] = useState(false);
   const [reminderEnabled, setReminderEnabled] = useState(() => localStorage.getItem("ca-shift-reminder-enabled") === "1");
   const [reminderMessage, setReminderMessage] = useState("");
+  const [autoHideChrome, setAutoHideChrome] = useState(false);
   const days = useMemo(() => dayList(periodStart), [periodStart]);
   const employee = roster.find(p => p.eid === signedIn);
   const dateIndex = Math.max(0, days.findIndex(d => toIso(d) === selectedDate));
@@ -83,6 +84,32 @@ export default function Home() {
     const remaining = Math.max(0, 2000 - (Date.now() - loadingStartedAt.current));
     window.setTimeout(() => setAuthLoading(false), remaining);
   };
+
+  useEffect(() => {
+    if (!signedIn || !window.matchMedia("(max-width: 760px)").matches) {
+      setAutoHideChrome(false);
+      return;
+    }
+    let previousY = window.scrollY;
+    let hidden = false;
+    const handleScroll = () => {
+      const currentY = Math.max(0, window.scrollY);
+      const delta = currentY - previousY;
+      if (currentY < 80 && hidden) {
+        hidden = false;
+        setAutoHideChrome(false);
+      } else if (currentY >= 80 && delta > 7 && !hidden) {
+        hidden = true;
+        setAutoHideChrome(true);
+      } else if (delta < -7 && hidden) {
+        hidden = false;
+        setAutoHideChrome(false);
+      }
+      previousY = currentY;
+    };
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, [signedIn]);
 
   useEffect(() => {
     const token = initialToken.current;
@@ -277,7 +304,7 @@ export default function Home() {
     <div className="login-aside"><div className="aside-kicker">SHIFT ROSTER · 76 NHÂN VIÊN</div><div className="aside-graphic"><div className="graphic-orbit orbit-one" /><div className="graphic-orbit orbit-two" /><div className="graphic-core"><CalendarDays size={45} /></div><span className="graphic-pill pill-a">06:00</span><span className="graphic-pill pill-b">08:30</span><span className="graphic-pill pill-c">14:00</span><span className="graphic-pill pill-d">22:00</span></div><p>Một nơi để xem nhanh<br />ai đang làm ca nào.</p></div>
   </main>{welcomeNotice}</>;
 
-  return <><div className="app-shell">
+  return <><div className={`app-shell${autoHideChrome ? " chrome-hidden" : ""}`}>
     <header className="topbar"><div className="top-brand"><div className="brand-mark small"><CalendarDays size={19} /></div><div><strong>Ca làm</strong><span>ĐIỀU PHỐI LỊCH NHÂN SỰ</span></div></div><div className="top-actions"><span className={`sync-indicator ${isSaving ? "saving" : ""}`}><span className="status-dot" />{status}</span><button className={`reminder-button ${reminderEnabled ? "enabled" : ""}`} type="button" aria-pressed={reminderEnabled} title={reminderMessage || "Nhắc trước giờ vào ca 30 phút khi web đang mở"} onClick={() => void enableReminders()}><Bell size={15} />{reminderEnabled ? "Đã bật nhắc ca" : "Bật nhắc ca"}</button><div className="user-badge"><span className="avatar">{avatarInitial(employee.name)}</span><div><b>{displayName(employee.name)}</b><small>{employee.eid} · {role === "manager" ? "QUẢN LÝ" : "NHÂN VIÊN"}</small></div></div><button className="icon-button" aria-label="Đăng xuất" title="Đăng xuất" onClick={logout}><LogOut size={17} /></button></div></header>
     <div className="main-layout">
       <aside className="side-nav"><p className="nav-label">KHÔNG GIAN LÀM VIỆC</p><button className={`nav-item ${view === "schedule" ? "active" : ""}`} onClick={() => setView("schedule")}><CalendarDays size={18} />Lịch tháng</button>{role === "manager" && <button className={`nav-item ${view === "manage" ? "active" : ""}`} onClick={() => setView("manage")}><FileSpreadsheet size={18} />Quản lý & Excel<span className="nav-count">{roster.length}</span></button>}<div className="nav-footer"><div className="period-mini"><span>KỲ LỊCH HIỆN TẠI</span><b>{periodLabel(days)}</b><small>{days.length} ngày · 21 → 20</small></div><div className="private-note"><Cloud size={15} /> Dữ liệu được lưu tự động</div></div></aside>
