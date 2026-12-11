@@ -336,9 +336,11 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:#111
 
 /* iOS full-bleed web app: paint through the status area, keep controls in safe zones. */
 @media(max-width:760px){
-  html,body,#root{min-height:100%}
+  html,body,#root{min-height:100%;background:#f6f8fb}
   body{min-height:100svh}
-  .login-shell{min-height:100svh;padding-top:env(safe-area-inset-top,0px)}
+  .login-shell{min-height:100svh;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);background:#fff}
+  .auth-loading{min-height:100svh;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+  .app-shell{min-height:100svh;background:#f6f8fb}
   .topbar{height:calc(65px + env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px)}
   .side-nav{height:calc(57px + env(safe-area-inset-bottom,0px));padding:5px 13px calc(5px + env(safe-area-inset-bottom,0px))}
   .content{padding-bottom:calc(77px + env(safe-area-inset-bottom,0px))}
