@@ -2,7 +2,7 @@ const ALLOWED_ORIGINS = new Set([
   "https://729719.github.io",
   "http://localhost:5173",
 ]);
-const SESSION_TTL_SECONDS = 12 * 60 * 60;
+const SESSION_TTL_SECONDS = 30 * 24 * 60 * 60;
 const LOGIN_WINDOW_SECONDS = 15 * 60;
 const MAX_LOGIN_ATTEMPTS = 10;
 const MAX_BODY_BYTES = 2_000_000;

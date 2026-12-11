@@ -73,7 +73,7 @@ async function startServer() {
         role = "manager";
       }
       const token = randomBytes(32).toString("hex");
-      sessions.set(token, { eid: person.eid, role, expiresAt: Date.now() + 12 * 60 * 60 * 1000 });
+      sessions.set(token, { eid: person.eid, role, expiresAt: Date.now() + 30 * 24 * 60 * 60 * 1000 });
       return res.json({ token, role, schedule });
     } catch (error) {
       console.error("[schedule] login failed", error);
