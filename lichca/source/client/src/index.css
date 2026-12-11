@@ -323,3 +323,13 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:#111
 @keyframes lichca-post-login-exit{to{opacity:0}}
 @media(max-width:420px){.lichca-intro-badge{width:70px;height:70px;border-radius:21px}.lichca-intro-title{font-size:25px}.lichca-intro-footer{font-size:7px;letter-spacing:.12em}}
 @media(prefers-reduced-motion:reduce){.post-login-intro{animation:none;opacity:0;pointer-events:none}.post-login-intro::before{animation:none;transform:translateY(0)}.lichca-intro-lines::before,.lichca-intro-lines::after,.lichca-intro-badge,.lichca-intro-title,.lichca-intro-tagline,.lichca-intro-footer{animation:none;opacity:1;transform:none}}
+
+
+/* Employee roster disclosure control */
+.roster-section-head{align-items:center}
+.roster-collapse-toggle{min-height:34px;padding:0 10px;border:1px solid #e1e6ea;border-radius:9px;background:#fff;color:#53656f;display:inline-flex;align-items:center;justify-content:center;gap:8px;font:inherit;font-size:10px;font-weight:700;white-space:nowrap;cursor:pointer;transition:background .18s ease,border-color .18s ease}
+.roster-collapse-toggle:hover{background:#f8fafb;border-color:#cbd5da}
+.roster-collapse-toggle svg{flex:none;transition:transform .22s ease}
+.roster-collapse-toggle[aria-expanded="true"] svg{transform:rotate(180deg)}
+.roster-filters{padding:0 18px 13px;justify-content:flex-end}
+@media(max-width:760px){.roster-section-head{gap:9px}.roster-section-head h2{font-size:12px}.roster-section-head p{font-size:9px}.roster-collapse-toggle{min-height:32px;padding:0 8px;gap:5px;font-size:9px}.roster-filters{padding:0 12px 12px;justify-content:flex-start}.roster-filters select{max-width:100%}}

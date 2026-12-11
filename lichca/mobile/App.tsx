@@ -221,6 +221,7 @@ function AppContent() {
   const [today, setToday] = useState(() => new Date());
   const [toolMenuVisible, setToolMenuVisible] = useState(false);
   const [collapsedShifts, setCollapsedShifts] = useState<Record<string, boolean>>(() => Object.fromEntries(SHIFT_GROUPS.map(({ code }) => [code, true])));
+  const [employeeListExpanded, setEmployeeListExpanded] = useState(false);
 
   const loadSchedule = useCallback(async (savedToken: string) => {
     const data = await req('/api/schedule', savedToken) as ApiSchedule;
@@ -299,6 +300,7 @@ function AppContent() {
       setToken(data.token);
       setSchedule(normalized);
       setPeriod(normalized.periodStart);
+      setEmployeeListExpanded(false);
       setManagerCode('');
     } catch (error) {
       Alert.alert('Không thể đăng nhập', errorText(error, 'Đã xảy ra lỗi. Vui lòng thử lại.'));
@@ -309,7 +311,7 @@ function AppContent() {
     try { await SecureStore.deleteItemAsync(TOKEN_KEY); } finally {
       const savedEmployeeCode = (await SecureStore.getItemAsync(EMPLOYEE_CODE_KEY)) || '';
       const faceIdEnabled = (await SecureStore.getItemAsync(FACE_ID_ENABLED_KEY)) === '1';
-      setToken(''); setSchedule(null); setFaceIdReady(faceIdEnabled); setEmployeeCode(savedEmployeeCode); setManagerCode(''); setPreview(null); setEdit(null); setQuery('');
+      setToken(''); setSchedule(null); setFaceIdReady(faceIdEnabled); setEmployeeCode(savedEmployeeCode); setManagerCode(''); setPreview(null); setEdit(null); setQuery(''); setEmployeeListExpanded(false);
     }
   };
 
@@ -517,7 +519,6 @@ function AppContent() {
     <FadeIn><View style={[s.top, visualStyles.top]}><View style={dateMenuStyles.headingBlock}><Text style={s.kicker}>QUẢN TRỊ LỊCH CA</Text><Text style={[s.title, visualStyles.title]}>Nhân sự</Text><Text style={dateMenuStyles.todayText}>Hôm nay · {todayLabel}</Text></View><View style={faceIdStyles.topActions}><AnimatedPressable style={[s.iconBtn, visualStyles.settingsButton]} onPress={openFaceIdSettings} disabled={busy}><Ionicons name="settings-outline" size={20} color="#24364B" /></AnimatedPressable><AnimatedPressable style={[s.iconBtn, visualStyles.logoutButton]} onPress={() => Alert.alert('Đăng xuất', 'Bạn muốn đăng xuất khỏi thiết bị này?', [{ text: 'Hủy', style: 'cancel' }, { text: 'Đăng xuất', style: 'destructive', onPress: logout }])}><Ionicons name="log-out-outline" size={20} color="#24364B" /></AnimatedPressable></View></View></FadeIn>
     <FadeIn key={period} delay={60}><View style={[s.periodCard, visualStyles.periodCard]}><View style={s.periodHead}><View><Text style={s.cardKicker}>KỲ LỊCH ĐANG XEM</Text><Text style={s.periodText}>{prettyPeriod(period)}</Text></View><AnimatedPressable style={[s.periodArrow, visualStyles.periodArrow]} onPress={() => { const next = nextPeriod(period); Alert.alert('Chuyển kỳ lịch', `Tạo kỳ tiếp theo ${prettyPeriod(next)} với các ca trống?`, [{ text: 'Hủy', style: 'cancel' }, { text: 'Tạo kỳ trống', onPress: async () => { const ok = await save(blankRoster(schedule.roster, next), next); if (ok) setPeriod(next); } }]); }}><Ionicons name="chevron-forward" size={18} color="white" /></AnimatedPressable></View><Text style={s.periodHint}>{schedule.roster.length} nhân viên · {dateHeaders(period).length} ngày</Text></View></FadeIn>
     <View style={dateMenuStyles.toolsWrap}><Pressable style={dateMenuStyles.toolsToggle} onPress={() => setToolMenuVisible(visible => !visible)} accessibilityRole="button" accessibilityLabel={toolMenuVisible ? 'Ẩn công cụ' : 'Mở công cụ'} accessibilityState={{ expanded: toolMenuVisible }}><Ionicons name="options-outline" size={17} color="#24364B"/><Text style={dateMenuStyles.toolsToggleText}>Công cụ</Text><RotatingChevron expanded={toolMenuVisible} color="#708096"/></Pressable><AnimatedCollapsible visible={toolMenuVisible}><View style={[s.actions, visualStyles.actions]}><AnimatedPressable style={[s.action, visualStyles.action]} onPress={importExcel}><Ionicons name="cloud-upload-outline" size={18} color="#24364B"/><Text style={s.actionText}>Nhập Excel</Text></AnimatedPressable><AnimatedPressable style={[s.action, visualStyles.action]} onPress={importPdf} disabled={pdfReading}><Ionicons name="document-text-outline" size={18} color="#24364B"/><Text style={s.actionText}>{pdfReading ? 'Đang đọc PDF…' : 'Nhập PDF'}</Text></AnimatedPressable><AnimatedPressable style={[s.action, visualStyles.action]} onPress={template}><Ionicons name="document-outline" size={18} color="#24364B"/><Text style={s.actionText}>Mẫu kỳ mới</Text></AnimatedPressable><AnimatedPressable style={[s.action, visualStyles.action]} onPress={() => exportWorkbook(schedule.roster, period, `lich-ca-${period}.xlsx`)}><Ionicons name="download-outline" size={18} color="#24364B"/><Text style={s.actionText}>Xuất Excel</Text></AnimatedPressable></View></AnimatedCollapsible></View>
-    <FadeIn delay={140}><View style={[s.search, visualStyles.search]}><Ionicons name="search" size={18} color="#708096"/><TextInput value={query} onChangeText={setQuery} placeholder="Tìm mã, tên hoặc bộ phận" placeholderTextColor="#8995A5" style={s.searchInput}/>{query ? <Pressable onPress={() => setQuery('')}><Ionicons name="close-circle" size={18} color="#999"/></Pressable> : null}</View></FadeIn>
     <View style={shiftSummaryStyles.section}>
       <View style={shiftSummaryStyles.headingRow}><Text style={shiftSummaryStyles.heading}>CA LÀM TRONG NGÀY</Text><Text style={shiftSummaryStyles.dateLabel}>{selectedDate ? `${selectedDate.slice(8, 10)}/${selectedDate.slice(5, 7)}/${selectedDate.slice(0, 4)}` : ''}</Text></View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={shiftSummaryStyles.dateStrip}>
@@ -537,8 +538,16 @@ function AppContent() {
         })}
       </View>
     </View>
-    <View style={[s.listHeader, visualStyles.listHeader]}><Text style={[s.listTitle, visualStyles.listTitle]}>DANH SÁCH NHÂN VIÊN</Text><Text style={s.muted}>{filtered.length} người</Text></View>
-    <FlatList data={filtered} scrollEnabled={false} keyExtractor={item => item.eid} contentContainerStyle={s.list} ListEmptyComponent={<Text style={s.empty}>Không tìm thấy nhân viên.</Text>} renderItem={renderPerson} />
+    <Pressable style={[s.listHeader, visualStyles.listHeader]} onPress={() => setEmployeeListExpanded(value => !value)} accessibilityRole="button" accessibilityLabel={employeeListExpanded ? 'Thu gọn danh sách nhân viên' : 'Mở danh sách nhân viên'} accessibilityState={{ expanded: employeeListExpanded }}>
+      <Text style={[s.listTitle, visualStyles.listTitle]}>DANH SÁCH NHÂN VIÊN</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Text style={s.muted}>{filtered.length} người</Text><Text style={{ color: '#516176', fontSize: 11, fontWeight: '700' }}>{employeeListExpanded ? 'Thu gọn' : 'Mở danh sách'}</Text><RotatingChevron expanded={employeeListExpanded} color="#708096" /></View>
+    </Pressable>
+    <AnimatedCollapsible visible={employeeListExpanded}>
+      <View>
+        <FadeIn delay={140}><View style={[s.search, visualStyles.search]}><Ionicons name="search" size={18} color="#708096"/><TextInput value={query} onChangeText={setQuery} placeholder="Tìm mã, tên hoặc bộ phận" placeholderTextColor="#8995A5" style={s.searchInput}/>{query ? <Pressable onPress={() => setQuery('')}><Ionicons name="close-circle" size={18} color="#999"/></Pressable> : null}</View></FadeIn>
+        <FlatList data={filtered} scrollEnabled={false} keyExtractor={item => item.eid} contentContainerStyle={s.list} ListEmptyComponent={<Text style={s.empty}>Không tìm thấy nhân viên.</Text>} renderItem={renderPerson} />
+      </View>
+    </AnimatedCollapsible>
   </ScrollView>
   <EditModal edit={edit} period={period} busy={busy} onClose={() => setEdit(null)} onChange={setEdit} onSave={() => edit && save(schedule.roster.map(person => person.eid === edit.eid ? edit : person))} />
   <PreviewModal preview={preview} onClose={() => setPreview(null)} onDownload={downloadPreview} onConfirm={confirmImport} busy={busy} />
