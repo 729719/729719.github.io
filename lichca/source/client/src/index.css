@@ -333,13 +333,3 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:#111
 .roster-collapse-toggle[aria-expanded="true"] svg{transform:rotate(180deg)}
 .roster-filters{padding:0 18px 13px;justify-content:flex-end}
 @media(max-width:760px){.roster-section-head{gap:9px}.roster-section-head h2{font-size:12px}.roster-section-head p{font-size:9px}.roster-collapse-toggle{min-height:32px;padding:0 8px;gap:5px;font-size:9px}.roster-filters{padding:0 12px 12px;justify-content:flex-start}.roster-filters select{max-width:100%}}
-
-/* iOS full-bleed web app: paint through the status area, keep controls in safe zones. */
-@media(max-width:760px){
-  html,body,#root{min-height:100%}
-  body{min-height:100svh}
-  .login-shell{min-height:100svh;padding-top:env(safe-area-inset-top,0px)}
-  .topbar{height:calc(65px + env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px)}
-  .side-nav{height:calc(57px + env(safe-area-inset-bottom,0px));padding:5px 13px calc(5px + env(safe-area-inset-bottom,0px))}
-  .content{padding-bottom:calc(77px + env(safe-area-inset-bottom,0px))}
-}
