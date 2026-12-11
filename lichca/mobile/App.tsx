@@ -9,6 +9,7 @@ import * as XLSX from 'xlsx';
 import { readRosterPdfFile } from './readPdf';
 import { validatePdfPeriod } from './pdfRoster';
 import { Ionicons } from '@expo/vector-icons';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const API = 'https://lichca-api.phaivan6593.workers.dev';
 const TOKEN_KEY = 'lichca-manager-token';
@@ -205,6 +206,7 @@ function MagicSparkle({ visible }: { visible: boolean }) {
 }
 
 function AppContent() {
+  const insets = useSafeAreaInsets();
   const [token, setToken] = useState('');
   const [schedule, setSchedule] = useState<Schedule | null>(null);
   const [employeeCode, setEmployeeCode] = useState('');
@@ -515,7 +517,7 @@ function AppContent() {
     return <FadeIn delay={Math.min(index, 8) * 35}><AnimatedPressable style={s.person} onPress={() => setEdit(item)}><View style={s.avatar}><Text style={s.avatarText}>{initials}</Text></View><View style={s.personMain}><Text style={s.personName}>{item.name}</Text><Text style={s.personMeta}>{item.eid} · {item.department || 'Chưa phân bộ phận'}</Text><View style={s.chips}>{item.shifts.slice(0, 5).map((code, day) => <Text key={`${item.eid}-${day}`} style={[s.chip, { backgroundColor: shiftColor(code) }]}>{code || '—'}</Text>)}{item.shifts.length > 5 && <Text style={s.more}>+{item.shifts.length - 5} ngày</Text>}</View></View><Ionicons name="chevron-forward" size={18} color="#aaa" /></AnimatedPressable></FadeIn>;
   };
 
-  return <ScreenTransition direction="forward"><SafeAreaView style={[s.safe, visualStyles.dashboardSafe]}><StatusBar barStyle="dark-content" /><ScrollView contentContainerStyle={[s.dashboard, visualStyles.dashboardContent]} keyboardShouldPersistTaps="handled">
+  return <ScreenTransition direction="forward"><View style={[s.safe, visualStyles.dashboardSafe]}><StatusBar barStyle="dark-content" /><View style={{ flex: 1, paddingTop: Platform.OS === 'ios' ? insets.top : 0, paddingLeft: insets.left, paddingRight: insets.right }}><ScrollView contentInsetAdjustmentBehavior="never" scrollIndicatorInsets={{ bottom: insets.bottom }} contentContainerStyle={[s.dashboard, visualStyles.dashboardContent, { paddingBottom: Math.max(28, insets.bottom + 20) }]} keyboardShouldPersistTaps="handled">
     <FadeIn><View style={[s.top, visualStyles.top]}><View style={dateMenuStyles.headingBlock}><Text style={s.kicker}>QUẢN TRỊ LỊCH CA</Text><Text style={[s.title, visualStyles.title]}>Nhân sự</Text><Text style={dateMenuStyles.todayText}>Hôm nay · {todayLabel}</Text></View><View style={faceIdStyles.topActions}><AnimatedPressable style={[s.iconBtn, visualStyles.settingsButton]} onPress={openFaceIdSettings} disabled={busy}><Ionicons name="settings-outline" size={20} color="#24364B" /></AnimatedPressable><AnimatedPressable style={[s.iconBtn, visualStyles.logoutButton]} onPress={() => Alert.alert('Đăng xuất', 'Bạn muốn đăng xuất khỏi thiết bị này?', [{ text: 'Hủy', style: 'cancel' }, { text: 'Đăng xuất', style: 'destructive', onPress: logout }])}><Ionicons name="log-out-outline" size={20} color="#24364B" /></AnimatedPressable></View></View></FadeIn>
     <FadeIn key={period} delay={60}><View style={[s.periodCard, visualStyles.periodCard]}><View style={s.periodHead}><View><Text style={s.cardKicker}>KỲ LỊCH ĐANG XEM</Text><Text style={s.periodText}>{prettyPeriod(period)}</Text></View><AnimatedPressable style={[s.periodArrow, visualStyles.periodArrow]} onPress={() => { const next = nextPeriod(period); Alert.alert('Chuyển kỳ lịch', `Tạo kỳ tiếp theo ${prettyPeriod(next)} với các ca trống?`, [{ text: 'Hủy', style: 'cancel' }, { text: 'Tạo kỳ trống', onPress: async () => { const ok = await save(blankRoster(schedule.roster, next), next); if (ok) setPeriod(next); } }]); }}><Ionicons name="chevron-forward" size={18} color="white" /></AnimatedPressable></View><Text style={s.periodHint}>{schedule.roster.length} nhân viên · {dateHeaders(period).length} ngày</Text></View></FadeIn>
     <View style={dateMenuStyles.toolsWrap}><Pressable style={dateMenuStyles.toolsToggle} onPress={() => setToolMenuVisible(visible => !visible)} accessibilityRole="button" accessibilityLabel={toolMenuVisible ? 'Ẩn công cụ' : 'Mở công cụ'} accessibilityState={{ expanded: toolMenuVisible }}><Ionicons name="options-outline" size={17} color="#24364B"/><Text style={dateMenuStyles.toolsToggleText}>Công cụ</Text><RotatingChevron expanded={toolMenuVisible} color="#708096"/></Pressable><AnimatedCollapsible visible={toolMenuVisible}><View style={[s.actions, visualStyles.actions]}><AnimatedPressable style={[s.action, visualStyles.action]} onPress={importExcel}><Ionicons name="cloud-upload-outline" size={18} color="#24364B"/><Text style={s.actionText}>Nhập Excel</Text></AnimatedPressable><AnimatedPressable style={[s.action, visualStyles.action]} onPress={importPdf} disabled={pdfReading}><Ionicons name="document-text-outline" size={18} color="#24364B"/><Text style={s.actionText}>{pdfReading ? 'Đang đọc PDF…' : 'Nhập PDF'}</Text></AnimatedPressable><AnimatedPressable style={[s.action, visualStyles.action]} onPress={template}><Ionicons name="document-outline" size={18} color="#24364B"/><Text style={s.actionText}>Mẫu kỳ mới</Text></AnimatedPressable><AnimatedPressable style={[s.action, visualStyles.action]} onPress={() => exportWorkbook(schedule.roster, period, `lich-ca-${period}.xlsx`)}><Ionicons name="download-outline" size={18} color="#24364B"/><Text style={s.actionText}>Xuất Excel</Text></AnimatedPressable></View></AnimatedCollapsible></View>
@@ -548,11 +550,11 @@ function AppContent() {
         <FlatList data={filtered} scrollEnabled={false} keyExtractor={item => item.eid} contentContainerStyle={s.list} ListEmptyComponent={<Text style={s.empty}>Không tìm thấy nhân viên.</Text>} renderItem={renderPerson} />
       </View>
     </AnimatedCollapsible>
-  </ScrollView>
+  </ScrollView></View>
   <EditModal edit={edit} period={period} busy={busy} onClose={() => setEdit(null)} onChange={setEdit} onSave={() => edit && save(schedule.roster.map(person => person.eid === edit.eid ? edit : person))} />
   <PreviewModal preview={preview} onClose={() => setPreview(null)} onDownload={downloadPreview} onConfirm={confirmImport} busy={busy} />
   {busy && <View style={s.busyOverlay}><ActivityIndicator color="white"/><Text style={s.busyText}>Đang xử lý…</Text></View>}
-  </SafeAreaView></ScreenTransition>;
+  </View></ScreenTransition>;
 }
 
 function LoginScreen({ employeeCode, managerCode, busy, faceIdReady, setEmployeeCode, setManagerCode, onLogin, onFaceId }: { employeeCode: string; managerCode: string; busy: boolean; faceIdReady: boolean; setEmployeeCode: (value: string) => void; setManagerCode: (value: string) => void; onLogin: () => void; onFaceId: () => void }) {
@@ -643,4 +645,4 @@ class AppErrorBoundary extends Component<PropsWithChildren, ErrorBoundaryState> 
   }
 }
 
-export default function App() { return <AppErrorBoundary><AppContent /></AppErrorBoundary>; }
+export default function App() { return <AppErrorBoundary><SafeAreaProvider><AppContent /></SafeAreaProvider></AppErrorBoundary>; }
