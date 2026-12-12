@@ -1,0 +1,129 @@
+/* One final visual layer after legacy feature styles: quiet monochrome chrome, semantic shift accents, consistent motion. */
+:root{
+  color-scheme:light;
+  --ui-ink:#171717;
+  --ui-muted:#6b6b6b;
+  --ui-line:#e4e4e4;
+  --ui-canvas:#f7f7f7;
+  --ui-surface:#fff;
+  --ui-subtle:#f2f2f2;
+  --ui-radius-control:9px;
+  --ui-radius-card:13px;
+  --ui-ease:cubic-bezier(.2,.72,.22,1);
+  --ui-fast:150ms;
+  --ui-base:210ms;
+  --ui-shadow-card:0 1px 2px rgba(0,0,0,.035),0 8px 24px rgba(0,0,0,.05);
+  --ui-shadow-raised:0 4px 14px rgba(0,0,0,.085);
+  --navy:var(--ui-ink);
+  --navy-2:#303030;
+  --teal:#111;
+  --teal-bg:#f0f0f0;
+  --ink:var(--ui-ink);
+  --muted:var(--ui-muted);
+  --line:var(--ui-line);
+  --paper:var(--ui-surface);
+  --radius:var(--ui-radius-card);
+}
+
+body{background-color:var(--ui-canvas);color:var(--ui-ink)}
+.topbar,.side-nav{background:var(--ui-surface);border-color:var(--ui-line)}
+.topbar{box-shadow:0 1px 0 rgba(0,0,0,.045)}
+.brand-mark{position:relative;overflow:hidden;isolation:isolate;background:#171717;color:#fff;border-radius:11px;box-shadow:0 2px 7px rgba(0,0,0,.14)}
+.top-brand:hover .brand-mark{transform:translateY(-1px);box-shadow:0 4px 10px rgba(0,0,0,.15)}
+.nav-item.active{color:#fff;background:#171717;border-color:transparent;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.nav-item.active::after{background:linear-gradient(90deg,transparent,rgba(255,255,255,.4),transparent)}
+.nav-item.active .nav-count{color:#fff;background:rgba(255,255,255,.16)}
+.calendar-icon,.month-calendar-icon,.excel-symbol{color:#252525;background:#f2f2f2;border-color:#e5e5e5}
+
+.month-calendar-card,.date-strip-card,.summary-card,.roster-card,.excel-toolbar,.daily-shift-card,.pdf-review-card,.auth-loading-card,.welcome-notice-card{
+  border-color:var(--ui-line);
+  border-radius:var(--ui-radius-card);
+  box-shadow:var(--ui-shadow-card);
+  transform-style:flat;
+}
+.month-calendar-card,.date-strip-card,.summary-card,.roster-card,.excel-toolbar,.daily-shift-card,.pdf-review-card{
+  transition:transform var(--ui-base) var(--ui-ease),box-shadow var(--ui-base) ease,border-color var(--ui-fast) ease;
+}
+.month-calendar-card{background:#fff;overflow:hidden}
+.month-calendar-card::before{content:none!important;animation:none!important}
+.month-calendar-day{background:#fff;border-color:#e6e6e6;border-radius:8px;box-shadow:0 1px 2px rgba(0,0,0,.035);transform-style:flat}
+.month-calendar-day:not(:disabled):hover{z-index:1;background:#fff;border-color:#aaa;box-shadow:0 3px 10px rgba(0,0,0,.08);transform:translateY(-1px)}
+.month-calendar-day.selected{background:#171717;border-color:#171717;box-shadow:0 3px 9px rgba(0,0,0,.14);transform:none}
+.month-calendar-day.selected::after{animation-duration:480ms}
+.date-chip,.date-chip.weekend{border-radius:8px}
+.date-chip.selected{background:#171717;border-color:#171717;box-shadow:0 2px 8px rgba(0,0,0,.13)}
+.selected-date-row{color:#343434}
+.selected-date-dot,.month-calendar-day.today .month-calendar-today-mark,.calendar-legend-swatch{background:#333}
+.month-calendar-day.today:not(.selected){border-color:#777;box-shadow:inset 0 0 0 1px rgba(0,0,0,.05)}
+.month-calendar-shift,.person-shift,.shift-badge{border-radius:6px}
+
+.primary-button{position:relative;overflow:hidden;background:#171717;background-image:none;color:#fff;border-color:#171717;border-radius:9px;box-shadow:0 2px 7px rgba(0,0,0,.13);transition:transform var(--ui-fast) var(--ui-ease),background-color var(--ui-fast) ease,box-shadow var(--ui-fast) ease}
+.primary-button:not(:disabled){animation:none!important}
+.primary-button:hover:not(:disabled){background:#303030;background-image:none;box-shadow:0 4px 11px rgba(0,0,0,.15);transform:translateY(-1px);animation:none!important}
+.secondary-button,.icon-button,.month-calendar-nav button,.date-scroll-controls button,.roster-collapse-toggle,.pdf-close-button,.login-id-button{
+  border-radius:var(--ui-radius-control);
+  transition:transform var(--ui-fast) var(--ui-ease),background-color var(--ui-fast) ease,border-color var(--ui-fast) ease,color var(--ui-fast) ease,box-shadow var(--ui-fast) ease;
+}
+.secondary-button,.icon-button,.month-calendar-nav button,.date-scroll-controls button{background:#fff;border-color:#e2e2e2;color:#444;box-shadow:none}
+.secondary-button:hover:not(:disabled),.icon-button:hover:not(:disabled),.month-calendar-nav button:hover:not(:disabled),.date-scroll-controls button:hover,.roster-collapse-toggle:hover,.pdf-close-button:hover,.login-id-button:hover{
+  background:#f4f4f4;border-color:#cecece;color:#171717;box-shadow:0 2px 7px rgba(0,0,0,.06);transform:translateY(-1px);
+}
+.primary-button:active:not(:disabled),.secondary-button:active:not(:disabled),.icon-button:active:not(:disabled){transform:translateY(1px)}
+
+.input-wrap,.search-field,.filter-group select,.manage-controls select,.period-edit input{border-color:#e1e1e1;border-radius:var(--ui-radius-control);background:#fff;box-shadow:none}
+.input-wrap:focus-within,.search-field:focus-within,.filter-group select:focus,.manage-controls select:focus,.period-edit input:focus{border-color:#777;background:#fff;box-shadow:0 0 0 3px rgba(17,17,17,.075)}
+.input-wrap input,.search-field input,.filter-group select,.manage-controls select,.period-edit input{color:var(--ui-ink)}
+.input-wrap input::placeholder,.search-field input::placeholder,input::placeholder,textarea::placeholder{color:#9a9a9a;opacity:1}
+.input-wrap svg{color:#666}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #555;outline-offset:2px}
+.input-wrap input:focus-visible,.search-field input:focus-visible{outline:none}
+.sheet-select:focus{outline:2px solid #555;outline-offset:1px;box-shadow:none}
+
+.reminder-button{background:#f5f5f5;border-color:#e2e2e2;color:#333;border-radius:var(--ui-radius-control)}
+.reminder-button:hover,.reminder-button.enabled{background:#ededed;border-color:#d3d3d3;color:#171717}
+.reminder-button.enabled svg{fill:#171717}
+.manager-mode-toggle,.edit-hint,.excel-help button{color:#303030}
+.daily-shift-card.is-open{border-color:#c9c9c9;box-shadow:0 6px 18px rgba(0,0,0,.075);transform:translateY(-1px)}
+.daily-shift-card.is-open .daily-shift-chevron{color:#444}
+.daily-shift-content{transition:grid-template-rows 320ms var(--ui-ease),opacity 220ms ease}
+.daily-shift-card.is-open .daily-shift-content{transition:grid-template-rows 320ms var(--ui-ease),opacity 220ms ease}
+.daily-shift-card.is-open::before{animation-duration:520ms}
+.daily-shift-card.is-open .daily-shift-person{animation-duration:220ms;animation-timing-function:var(--ui-ease)}
+
+.auth-loading-card{background:rgba(255,255,255,.97);border-color:var(--ui-line);border-radius:16px;box-shadow:var(--ui-shadow-raised);backdrop-filter:blur(12px)}
+.auth-loading-card .brand-mark{background:#171717;box-shadow:0 2px 8px rgba(0,0,0,.14)}
+.loading-orbit{background:#fafafa;border-color:#dedede;color:#333}
+.auth-spinner,.loading-spinner{color:#333}
+.loading-skeleton i{background:linear-gradient(90deg,#eee 20%,#e1e1e1 50%,#eee 80%);background-size:200% 100%}
+.welcome-note,.welcome-notice-icon{background:#f4f4f4;border-color:#e5e5e5;color:#454545}
+.welcome-note>span,.welcome-notice-icon{color:#222}
+.welcome-notice-card{border-radius:16px;background:#fff;box-shadow:0 18px 54px rgba(0,0,0,.2)}
+.welcome-notice-card h2{color:#171717}
+.welcome-notice-card>p:not(.welcome-notice-kicker){color:#5f5f5f}
+.welcome-notice-kicker,.welcome-notice-card .welcome-notice-lead{color:#383838}
+.welcome-notice-tags span{background:#f7f7f7;border-color:#e6e6e6;color:#666}
+.welcome-notice-button{background:#171717;color:#fff}
+
+/* Remove perpetual gloss; keep the same restrained lift/press feedback across controls and cards. */
+.brand-mark::before,.topbar::after,.login-card::before,.welcome-notice-card::before{content:none!important;animation:none!important}
+.month-calendar-card::before{content:none!important}
+.primary-button:not(:disabled),.primary-button:hover:not(:disabled){animation:none!important}
+.login-card{background:#fff;box-shadow:none}
+.login-card .brand-mark{box-shadow:0 2px 8px rgba(0,0,0,.14)}
+
+@media(hover:hover){
+  .month-calendar-card:hover,.date-strip-card:hover,.summary-card:hover,.roster-card:hover,.excel-toolbar:hover,.daily-shift-card:hover,.pdf-review-card:hover{transform:translateY(-1px);box-shadow:var(--ui-shadow-raised);border-color:#d4d4d4}
+  .nav-item:not(.active):hover,.date-chip:hover:not(.selected),.person-row:hover{transform:translateY(-1px)}
+  .top-brand:hover .brand-mark,.primary-button:hover:not(:disabled),.secondary-button:hover:not(:disabled),.icon-button:hover:not(:disabled){transform:translateY(-1px)}
+}
+@media(max-width:760px){
+  .month-calendar-card,.date-strip-card,.summary-card,.roster-card,.excel-toolbar,.daily-shift-card,.pdf-review-card{border-radius:11px}
+  .auth-loading-card,.welcome-notice-card{border-radius:15px}
+  .login-card{border-radius:17px}
+  .month-calendar-day{border-radius:7px}
+}
+@media(prefers-reduced-motion:reduce){
+  .brand-mark::before,.topbar::after,.month-calendar-card::before,.login-card::before,.welcome-notice-card::before{animation:none!important;display:none!important}
+  .primary-button:not(:disabled),.month-calendar-day.selected::after,.daily-shift-card.is-open::before{animation:none!important}
+  .month-calendar-card:hover,.date-strip-card:hover,.summary-card:hover,.roster-card:hover,.excel-toolbar:hover,.daily-shift-card:hover,.pdf-review-card:hover,.month-calendar-day:not(:disabled):hover,.nav-item:hover,.date-chip:hover:not(.selected),.person-row:hover,.primary-button:hover,.secondary-button:hover,.icon-button:hover{transform:none!important}
+}

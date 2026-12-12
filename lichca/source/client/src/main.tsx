@@ -12,6 +12,7 @@ import "./daily-shift-motion.css";
 import "./calendar-density.css";
 import "./magic-unified.css";
 import "./magic-vip.css";
+import "./ui-polish.css";
 
 const queryClient = new QueryClient();
 
