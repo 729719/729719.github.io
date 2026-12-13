@@ -231,35 +231,8 @@ public final class MainActivity extends Activity {
         @JavascriptInterface public void setReminderEnabled(boolean enabled) { getPreferences(MODE_PRIVATE).edit().putBoolean("reminders", enabled).apply(); }
         @JavascriptInterface public void setRosterSchedule(String periodStart, String rawRoster) {
             if (!getPreferences(MODE_PRIVATE).getBoolean("reminders", true)) return;
-            try {
-                JSONArray roster = new JSONArray(rawRoster);
-                AlarmManager alarms = (AlarmManager) getSystemService(ALARM_SERVICE);
-                String[] parts = periodStart.split("-");
-                int dayCount = roster.length() == 0 ? 0 : roster.getJSONObject(0).optJSONArray("shifts").length();
-                for (int day = 0; day < dayCount; day++) {
-                    java.util.Map<String, StringBuilder> groups = new java.util.LinkedHashMap<>();
-                    for (int p = 0; p < roster.length(); p++) {
-                        org.json.JSONObject person = roster.getJSONObject(p);
-                        String code = person.optJSONArray("shifts").optString(day, "");
-                        if (!code.matches("\\d{4}_\\d+")) continue;
-                        groups.computeIfAbsent(code, ignored -> new StringBuilder()).append(groups.get(code).length() == 0 ? "" : ", ").append(person.optString("name", person.optString("eid", "Nhân viên")));
-                    }
-                    for (String code : groups.keySet()) {
-                        java.util.Calendar when = java.util.Calendar.getInstance();
-                        when.set(Integer.parseInt(parts[0]), Integer.parseInt(parts[1]) - 1, Integer.parseInt(parts[2]), Integer.parseInt(code.substring(0, 2)), Integer.parseInt(code.substring(2, 4)), 0);
-                        when.add(java.util.Calendar.DATE, day); when.add(java.util.Calendar.HOUR_OF_DAY, -1);
-                        if (when.getTimeInMillis() <= System.currentTimeMillis()) continue;
-                        String date = String.format(java.util.Locale.US, "%04d-%02d-%02d", when.get(java.util.Calendar.YEAR), when.get(java.util.Calendar.MONTH) + 1, when.get(java.util.Calendar.DAY_OF_MONTH));
-                        Intent intent = new Intent(MainActivity.this, ShiftReminderReceiver.class).putExtra(ShiftReminderReceiver.EXTRA_CODE, code).putExtra(ShiftReminderReceiver.EXTRA_DATE, date).putExtra(ShiftReminderReceiver.EXTRA_NAMES, groups.get(code).toString());
-                        int requestCode = 5000 + day * 100 + Math.abs(code.hashCode() % 90);
-                        PendingIntent pending = PendingIntent.getBroadcast(MainActivity.this, requestCode, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-                        boolean canUseExact = Build.VERSION.SDK_INT < 31 || alarms.canScheduleExactAlarms();
-                        if (canUseExact && Build.VERSION.SDK_INT >= 23) alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when.getTimeInMillis(), pending);
-                        else if (Build.VERSION.SDK_INT >= 23) alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when.getTimeInMillis(), pending);
-                        else alarms.set(AlarmManager.RTC_WAKEUP, when.getTimeInMillis(), pending);
-                    }
-                }
-            } catch (Exception ignored) { }
+            getSharedPreferences("reminder_schedule", MODE_PRIVATE).edit().putBoolean("enabled", true).putString("periodStart", periodStart).putString("roster", rawRoster).apply();
+            ReminderScheduler.schedule(MainActivity.this, periodStart, rawRoster);
         }
     }
 
