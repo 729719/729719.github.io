@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDownToLine, ArrowRight, Bell, CalendarDays, Check, ChevronDown, Cloud, FileSpreadsheet, IdCard, KeyRound, LoaderCircle, LogOut, Search, Upload, Users } from "lucide-react";
+import { ArrowDownToLine, Bell, CalendarDays, Check, ChevronDown, Cloud, FileSpreadsheet, KeyRound, LoaderCircle, LogOut, Search, Upload, Users } from "lucide-react";
 import MonthlyLunarCalendar from "@/components/MonthlyLunarCalendar";
 import PdfRosterPreview from "@/components/PdfRosterPreview";
 import { apiUrl } from "@/lib/api-base";
 import { avatarInitial, displayName } from "@/lib/roster-name";
 import { readRosterPdfFile } from "@/lib/read-roster-pdf";
 import { validatePdfPeriod } from "@/lib/roster-pdf";
-import { Hammer, Wrench } from "lucide-react";
 
 type Person = { eid: string; name: string; department: string; shifts: string[] };
 type UserRole = "employee" | "manager";
@@ -42,7 +41,6 @@ export default function Home() {
   const [periodStart, setPeriodStart] = useState(seedPeriod);
   const [readyRoster, setReadyRoster] = useState(false);
   const initialToken = useRef(sessionStorage.getItem("ca-session-token") ?? "");
-  const loadingStartedAt = useRef(Date.now());
   const [sessionToken, setSessionToken] = useState(initialToken.current);
   const [authLoading, setAuthLoading] = useState(true);
   const [signedIn, setSignedIn] = useState(() => sessionStorage.getItem("ca-lam-eid") ?? "");
@@ -74,48 +72,79 @@ export default function Home() {
   const [pdfReading, setPdfReading] = useState(false);
   const [reminderEnabled, setReminderEnabled] = useState(() => localStorage.getItem("ca-shift-reminder-enabled") === "1");
   const [reminderMessage, setReminderMessage] = useState("");
-  const [autoHideChrome, setAutoHideChrome] = useState(false);
+  const appShellRef = useRef<HTMLDivElement>(null);
   const days = useMemo(() => dayList(periodStart), [periodStart]);
-  const employee = roster.find(p => p.eid === signedIn);
+  const employee = useMemo(() => roster.find(p => p.eid === signedIn), [roster, signedIn]);
   const dateIndex = Math.max(0, days.findIndex(d => toIso(d) === selectedDate));
   const activeDate = days[dateIndex] ?? days[0];
   const departments = useMemo(() => [...new Set(roster.map(p => p.department))], [roster]);
-  const finishAuthLoading = () => {
-    const remaining = Math.max(0, 2000 - (Date.now() - loadingStartedAt.current));
-    window.setTimeout(() => setAuthLoading(false), remaining);
-  };
+  const finishAuthLoading = () => setAuthLoading(false);
 
   useEffect(() => {
     if (!signedIn || !window.matchMedia("(max-width: 760px)").matches) {
-      setAutoHideChrome(false);
+      appShellRef.current?.classList.remove("chrome-hidden");
       return;
     }
-    let previousY = window.scrollY;
+
+    let previousY = Math.max(0, window.scrollY);
     let hidden = false;
+    let accumulatedDelta = 0;
+    let lastDirection = 0;
+    let frame = 0;
+    const hideAfter = 24;
+    const revealAfter = 18;
+
     const handleScroll = () => {
-      const currentY = Math.max(0, window.scrollY);
-      const delta = currentY - previousY;
-      if (currentY < 80 && hidden) {
-        hidden = false;
-        setAutoHideChrome(false);
-      } else if (currentY >= 80 && delta > 7 && !hidden) {
-        hidden = true;
-        setAutoHideChrome(true);
-      } else if (delta < -7 && hidden) {
-        hidden = false;
-        setAutoHideChrome(false);
-      }
-      previousY = currentY;
+      if (frame) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        const currentY = Math.max(0, window.scrollY);
+        const delta = currentY - previousY;
+        previousY = currentY;
+        if (Math.abs(delta) < 1) return;
+
+        const direction = delta > 0 ? 1 : -1;
+        if (direction !== lastDirection) {
+          lastDirection = direction;
+          accumulatedDelta = 0;
+        }
+        accumulatedDelta += delta;
+
+        const atPageBottom = currentY + window.innerHeight >= document.documentElement.scrollHeight - 16;
+        if (currentY < 96 || atPageBottom) {
+          if (hidden) {
+            hidden = false;
+            appShellRef.current?.classList.remove("chrome-hidden");
+          }
+          accumulatedDelta = 0;
+          return;
+        }
+
+        if (!hidden && direction > 0 && accumulatedDelta >= hideAfter) {
+          hidden = true;
+          accumulatedDelta = 0;
+          appShellRef.current?.classList.add("chrome-hidden");
+        } else if (hidden && direction < 0 && accumulatedDelta <= -revealAfter) {
+          hidden = false;
+          accumulatedDelta = 0;
+          appShellRef.current?.classList.remove("chrome-hidden");
+        }
+      });
     };
+
     window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+      if (frame) window.cancelAnimationFrame(frame);
+      appShellRef.current?.classList.remove("chrome-hidden");
+    };
   }, [signedIn]);
 
   useEffect(() => {
     const token = initialToken.current;
     if (!token) {
-      const timer = window.setTimeout(finishAuthLoading, Math.max(0, 2000 - (Date.now() - loadingStartedAt.current)));
-      return () => window.clearTimeout(timer);
+      setAuthLoading(false);
+      return;
     }
     let active = true;
     fetch(apiUrl("/api/schedule"), { headers: { Authorization: `Bearer ${token}` } }).then(async r => { if (!r.ok) throw new Error("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại."); return r.json(); }).then((data: ScheduleState) => {
@@ -134,13 +163,13 @@ export default function Home() {
       return;
     }
     setLoadingPhase("exiting");
-    const timer = window.setTimeout(() => setLoadingPhase("hidden"), 380);
+    const timer = window.setTimeout(() => setLoadingPhase("hidden"), 180);
     return () => window.clearTimeout(timer);
   }, [authLoading]);
 
   useEffect(() => {
     if (!postLoginIntro) return;
-    const timer = window.setTimeout(() => setPostLoginIntro(false), 1650);
+    const timer = window.setTimeout(() => setPostLoginIntro(false), 280);
     return () => window.clearTimeout(timer);
   }, [postLoginIntro]);
 
@@ -189,11 +218,19 @@ export default function Home() {
   const markDirty = () => { editRevision.current += 1; setEditVersion(editRevision.current); setDirty(true); };
   const changePeriod = (value: string) => { const start = new Date(`${value}T12:00:00`); if (!value || Number.isNaN(start.getTime()) || start.getDate() !== 21) { window.alert("Ngày bắt đầu kỳ phải là ngày 21."); return; } const nextDays = dayList(value); if (!window.confirm(`Chuyển sang kỳ ${periodLabel(nextDays)}? Số ngày thay đổi từ ${days.length} thành ${nextDays.length}; các ô thừa sẽ được cắt hoặc để trống.`)) return; setPeriodStart(value); setRoster(current => current.map(p => ({ ...p, shifts: Array.from({ length: nextDays.length }, (_, i) => p.shifts[i] || "") }))); setSelectedDate(value); markDirty(); };
   const updateShift = (eid: string, index: number, value: string) => { setRoster(current => current.map(p => p.eid === eid ? { ...p, shifts: p.shifts.map((s, i) => i === index ? value : s) } : p)); markDirty(); };
-  const matching = roster.filter(p => (department === "Tất cả bộ phận" || p.department === department) && (shiftFilter === "Tất cả ca chính" || p.shifts[dateIndex] === shiftFilter) && (!search || `${displayName(p.name)} ${p.eid}`.toLowerCase().includes(search.toLowerCase())));
-  const onDutyMatching = matching.filter(p => /^\d{4}_\d+$/.test(p.shifts[dateIndex] || ""));
-  const onDuty = roster.filter(p => /^\d{4}_\d+$/.test(p.shifts[dateIndex] || ""));
+  const matching = useMemo(() => roster.filter(p => (department === "Tất cả bộ phận" || p.department === department) && (shiftFilter === "Tất cả ca chính" || p.shifts[dateIndex] === shiftFilter) && (!search || `${displayName(p.name)} ${p.eid}`.toLowerCase().includes(search.toLowerCase()))), [roster, department, shiftFilter, dateIndex, search]);
+  const onDutyMatching = useMemo(() => matching.filter(p => /^\d{4}_\d+$/.test(p.shifts[dateIndex] || "")), [matching, dateIndex]);
+  const onDuty = useMemo(() => roster.filter(p => /^\d{4}_\d+$/.test(p.shifts[dateIndex] || "")), [roster, dateIndex]);
+  const dailyShiftPeople = useMemo(() => {
+    const result: Record<string, Person[]> = Object.fromEntries(dailyShiftCards.map(shift => [shift.code, []]));
+    roster.forEach(person => {
+      const code = person.shifts[dateIndex] ?? "";
+      if (result[code]) result[code].push(person);
+    });
+    return result;
+  }, [roster, dateIndex]);
   const userShift = employee?.shifts[dateIndex] ?? "";
-  const countOf = (code: string) => roster.filter(p => p.shifts[dateIndex] === code).length;
+  const countOf = (code: string) => dailyShiftPeople[code]?.length ?? 0;
 
   const login = async (e: React.FormEvent) => {
     e.preventDefault(); if (loginLoading) return; setLoginError(""); setLoginLoading(true);
@@ -288,23 +325,24 @@ export default function Home() {
   const dismissWelcomeNotice = () => { localStorage.setItem(signedIn ? welcomeNoticeKey(signedIn) : guestWelcomeNoticeKey, "1"); setShowWelcomeNotice(false); };
   const welcomeNotice = showWelcomeNotice ? <div className="welcome-notice-layer" role="dialog" aria-modal="true" aria-labelledby="welcome-notice-title"><section className="welcome-notice-card"><button type="button" className="welcome-notice-close" aria-label="Đóng thông báo" title="Đóng thông báo" onClick={dismissWelcomeNotice}>×</button><div className="welcome-notice-icon"><CalendarDays size={22} /></div><p className="welcome-notice-kicker">LỜI NHẮN NHỎ</p><h2 id="welcome-notice-title">Chào anh em!</h2><p className="welcome-notice-lead">Vào xem lịch ca thôi!</p><p>Web nhỏ này chỉ để mọi người tiện xem lịch ca mỗi ngày. Chúc anh em vào ca đúng giờ, làm việc vui vẻ và tan ca an toàn nhé!</p><button type="button" className="primary-button welcome-notice-button" onClick={dismissWelcomeNotice}>Đã đọc, vào xem lịch</button></section></div> : null;
 
-  if (loadingPhase !== "hidden") return <div className={`auth-loading ${loadingPhase === "exiting" ? "auth-loading-exit" : ""}`}><div className="auth-loading-logo" aria-label="Đang khởi động"><div className="tool-loader"><div className="tool-halo halo-one" /><div className="tool-halo halo-two" /><div className="tool-gear gear-one" /><div className="tool-gear gear-two" /><div className="tool-nut nut-one" /><div className="tool-nut nut-two" /><div className="tool-spark spark-one" /><div className="tool-spark spark-two" /><div className="tool-spark spark-three" /><div className="tool-spark spark-four" /><div className="tool-spark spark-five" /><div className="tool-impact" /><div className="tool-wrench"><Wrench size={58} strokeWidth={2.2} /></div><div className="tool-hammer"><Hammer size={55} strokeWidth={2.2} /></div></div></div></div>;
-  if (!employee) return <><main className="login-shell">
-    <section className="login-card">
-      <div className="login-brand-row"><div className="brand-mark"><CalendarDays size={24} strokeWidth={2.4} /></div><button id="manager-login-icon" type="button" className={`login-id-button ${managerMode ? "active" : ""}`} aria-label={managerMode ? "Đóng đăng nhập quản lý" : "Mở đăng nhập bằng mã quản lý"} aria-pressed={managerMode} title={managerMode ? "Đóng đăng nhập quản lý" : "Mở đăng nhập bằng mã quản lý"} disabled={loginLoading} onClick={() => { setManagerMode(value => !value); setManagerCode(""); setLoginError(""); }}><IdCard size={19} /></button></div>
-      <p className="eyebrow">CỔNG THÔNG TIN NHÂN VIÊN</p>
-      <h1>Lịch ca,<br /><span>rõ ràng mỗi ngày.</span></h1>
-      <p className="login-copy">Đăng nhập bằng mã nhân viên để xem ca của bạn và lịch trong kỳ.</p>
-      <div className="welcome-note"><span>✦</span><p>Chào anh em! Web này chỉ để mọi người tiện xem lịch ca mỗi ngày. Chúc anh em vào ca đúng giờ và tan ca vui vẻ nhé!</p></div>
-      <form onSubmit={login}><label htmlFor="employee-code">Mã nhân viên</label><div className="input-wrap"><Users size={18} /><input id="employee-code" required disabled={loginLoading} value={loginCode} onChange={e => setLoginCode(e.target.value)} inputMode="numeric" autoComplete="username" placeholder="Nhập mã nhân viên của bạn" /></div>{managerMode && <><label className="manager-code-label" htmlFor="manager-code">Mã quản trị</label><div className="input-wrap"><KeyRound size={18} /><input id="manager-code" type="password" required disabled={loginLoading} value={managerCode} onChange={e => setManagerCode(e.target.value)} autoComplete="current-password" placeholder="Mã riêng dành cho quản lý" /></div><p className="manager-login-hint">Dùng cùng mã nhân viên; mã quản trị không thay thế mã đăng nhập.</p></>}{loginError && <p className="form-error">{loginError}</p>}<button className="primary-button full-button" type="submit" disabled={loginLoading} aria-busy={loginLoading}>{loginLoading ? <><LoaderCircle className="loading-spinner" size={16} /> Đang xác thực…</> : <>{managerMode ? "Đăng nhập quản lý" : "Vào xem lịch"}<ArrowRight size={17} /></>}</button></form>
-      <button type="button" className="manager-mode-toggle" aria-pressed={managerMode} disabled={loginLoading} onClick={() => { setManagerMode(value => !value); setManagerCode(""); setLoginError(""); }}><KeyRound size={14} />{managerMode ? "Quay lại đăng nhập nhân viên" : "Đăng nhập với quyền quản lý"}</button>
-      <div className="login-period"><span className="status-dot" /> Kỳ đang mở <b>{periodLabel(days)}</b><small>Chu kỳ 21 tháng này – 20 tháng sau</small></div>
-      <p className="login-note">Mã nhân viên là mã truy cập đơn giản, không thay thế mật khẩu hoặc OTP.</p>
+  if (loadingPhase !== "hidden") return <main className={`auth-loading ${loadingPhase === "exiting" ? "auth-loading-exit" : ""}`} aria-busy="true"><section className="auth-loading-card" role="status" aria-live="polite"><div className="brand-mark"><CalendarDays size={22} /></div><p>Lịch ca</p><LoaderCircle className="loading-spinner" size={18} aria-hidden="true" /></section></main>;
+  if (!employee) return <main className="login-shell">
+    <section className="login-card" aria-labelledby="login-title">
+      <div className="login-brand-row"><div className="brand-mark" aria-hidden="true"><CalendarDays size={22} strokeWidth={2.2} /></div></div>
+      <h1 id="login-title">Lịch ca</h1>
+      <p className="login-copy">Đăng nhập để xem lịch làm việc của bạn.</p>
+      <form onSubmit={login}>
+        <label htmlFor="employee-code">Mã nhân viên</label>
+        <div className="input-wrap"><Users size={18} /><input id="employee-code" required disabled={loginLoading} value={loginCode} onChange={e => setLoginCode(e.target.value)} inputMode="numeric" autoComplete="username" placeholder="Nhập mã nhân viên" /></div>
+        {managerMode && <><label className="manager-code-label" htmlFor="manager-code">Mã quản trị</label><div className="input-wrap"><KeyRound size={18} /><input id="manager-code" type="password" required disabled={loginLoading} value={managerCode} onChange={e => setManagerCode(e.target.value)} autoComplete="current-password" placeholder="Nhập mã quản trị" /></div></>}
+        {loginError && <p className="form-error" role="alert">{loginError}</p>}
+        <button className="primary-button full-button" type="submit" disabled={loginLoading} aria-busy={loginLoading}>{loginLoading ? <><LoaderCircle className="loading-spinner" size={16} />Đang xác thực…</> : managerMode ? "Đăng nhập quản lý" : "Đăng nhập"}</button>
+      </form>
+      <button type="button" className="manager-mode-toggle" aria-pressed={managerMode} disabled={loginLoading} onClick={() => { setManagerMode(value => !value); setManagerCode(""); setLoginError(""); }}><KeyRound size={14} />{managerMode ? "Quay lại đăng nhập nhân viên" : "Đăng nhập quản lý"}</button>
+      <div className="login-period"><span className="status-dot" aria-hidden="true" /><span>Kỳ hiện tại</span><b>{periodLabel(days)}</b></div>
     </section>
-    <div className="login-aside"><div className="aside-kicker">SHIFT ROSTER · 76 NHÂN VIÊN</div><div className="aside-graphic"><div className="graphic-orbit orbit-one" /><div className="graphic-orbit orbit-two" /><div className="graphic-core"><CalendarDays size={45} /></div><span className="graphic-pill pill-a">06:00</span><span className="graphic-pill pill-b">08:30</span><span className="graphic-pill pill-c">14:00</span><span className="graphic-pill pill-d">22:00</span></div><p>Một nơi để xem nhanh<br />ai đang làm ca nào.</p></div>
-  </main>{welcomeNotice}</>;
-
-  return <><div className={`app-shell${autoHideChrome ? " chrome-hidden" : ""}`}>
+  </main>;
+  return <><div ref={appShellRef} className="app-shell">
     <header className="topbar"><div className="top-brand"><div className="brand-mark small"><CalendarDays size={19} /></div><div><strong>Ca làm</strong><span>ĐIỀU PHỐI LỊCH NHÂN SỰ</span></div></div><div className="top-actions"><span className={`sync-indicator ${isSaving ? "saving" : ""}`}><span className="status-dot" />{status}</span><button className={`reminder-button ${reminderEnabled ? "enabled" : ""}`} type="button" aria-pressed={reminderEnabled} title={reminderMessage || "Nhắc trước giờ vào ca 30 phút khi web đang mở"} onClick={() => void enableReminders()}><Bell size={15} />{reminderEnabled ? "Đã bật nhắc ca" : "Bật nhắc ca"}</button><div className="user-badge"><span className="avatar">{avatarInitial(employee.name)}</span><div><b>{displayName(employee.name)}</b><small>{employee.eid} · {role === "manager" ? "QUẢN LÝ" : "NHÂN VIÊN"}</small></div></div><button className="icon-button" aria-label="Đăng xuất" title="Đăng xuất" onClick={logout}><LogOut size={17} /></button></div></header>
     <div className="main-layout">
       <aside className="side-nav"><p className="nav-label">KHÔNG GIAN LÀM VIỆC</p><button className={`nav-item ${view === "schedule" ? "active" : ""}`} onClick={() => setView("schedule")}><CalendarDays size={18} />Lịch tháng</button>{role === "manager" && <button className={`nav-item ${view === "manage" ? "active" : ""}`} onClick={() => setView("manage")}><FileSpreadsheet size={18} />Quản lý & Excel<span className="nav-count">{roster.length}</span></button>}<div className="nav-footer"><div className="period-mini"><span>KỲ LỊCH HIỆN TẠI</span><b>{periodLabel(days)}</b><small>{days.length} ngày · 21 → 20</small></div><div className="private-note"><Cloud size={15} /> Dữ liệu được lưu tự động</div></div></aside>
@@ -315,8 +353,8 @@ export default function Home() {
           <MonthlyLunarCalendar days={days} shifts={employee.shifts} selectedDate={selectedDate} onSelectDate={setSelectedDate} />
           <div className="selected-day-row"><div><span className="selected-date-dot" />{activeDate.toLocaleDateString("vi-VN", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</div><span className="today-tag">KỲ {periodLabel(days)}</span></div>
           <section className="summary-grid"><div className="summary-card personal"><div className="summary-label">CA CỦA BẠN · {fmtDate(activeDate)}</div><div className="personal-row"><div><h2>{shortName[userShift] ?? userShift}</h2><p>{shiftName[userShift] ?? "Chưa xếp ca"}</p></div><span className={`shift-badge ${shiftClass(userShift)}`}>{userShift ? (/^\d{4}_\d+$/.test(userShift) ? "ĐI LÀM" : userShift === "RDO" ? "NGHỈ" : "TRẠNG THÁI") : "CHƯA XẾP"}</span></div><div className="personal-footer">{displayName(employee.name)}<span>{deptName(employee.department)}</span></div></div><div className="summary-card team"><div className="summary-label">NHÂN SỰ TRONG NGÀY</div><div className="stat-number">{onDuty.length}<small> người đi ca</small></div><div className="team-bars"><span><i className="bar-day" />{countOf("0830_9")} ca ngày</span><span><i className="bar-shift" />{countOf("0600_9") + countOf("1400_9")} ca kíp</span><span><i className="bar-night" />{countOf("2200_9")} ca đêm</span></div></div></section>
-          <section className="daily-shift-section" aria-labelledby="daily-shifts-title"><div className="daily-shift-heading"><div><h2 id="daily-shifts-title">Bốn ca trong ngày</h2><p>Chạm vào từng ca để bung toàn bộ danh sách nhân viên</p></div><span>{fmtDate(activeDate)}</span></div><div className="daily-shift-grid">{dailyShiftCards.map((shift, index) => { const people = roster.filter(person => person.shifts[dateIndex] === shift.code); const expanded = !!expandedDailyShifts[shift.code]; const panelId = `daily-shift-${shift.code}`; return <article className={`daily-shift-card ${expanded ? "is-open" : ""}`} key={shift.code}><button className="daily-shift-toggle" type="button" aria-expanded={expanded} aria-controls={panelId} onClick={() => setExpandedDailyShifts(current => ({ ...current, [shift.code]: !current[shift.code] }))}><span className={`daily-shift-marker ${shiftClass(shift.code)}`} /><span className="daily-shift-main"><span className="daily-shift-title"><b>{shift.title}</b><small>{shift.time} · {shift.code}</small></span><span className="daily-shift-count">{people.length} người</span></span><ChevronDown className="daily-shift-chevron" size={17} aria-hidden="true" /></button><div className="daily-shift-content" id={panelId} aria-hidden={!expanded}><div className="daily-shift-content-inner">{people.length ? people.map(person => <div className={`daily-shift-person ${person.eid === employee.eid ? "is-self" : ""}`} key={person.eid}><span className="person-avatar">{avatarInitial(person.name)}</span><span className="daily-shift-person-info"><b>{displayName(person.name)}{person.eid === employee.eid && <em>BẠN</em>}</b><small>{person.eid} · {deptName(person.department)}</small></span></div>) : <p className="daily-shift-empty">Chưa có nhân viên trong ca này.</p>}</div></div></article>; })}</div></section>
-          <section className="roster-card" aria-labelledby="roster-list-heading"><div className="section-head roster-section-head"><div><h2 id="roster-list-heading">Ai đang làm ngày này?</h2><p>Danh sách người đi ca theo bộ phận</p></div><button type="button" className="roster-collapse-toggle" aria-expanded={rosterListExpanded} aria-controls="employee-roster-list" aria-label={rosterListExpanded ? "Thu gọn danh sách nhân viên" : "Mở danh sách nhân viên"} onClick={() => setRosterListExpanded(value => !value)}><span>{rosterListExpanded ? "Thu gọn" : "Mở danh sách"} · {onDutyMatching.length} người</span><ChevronDown size={16} aria-hidden="true" /></button></div><div id="employee-roster-list" hidden={!rosterListExpanded}><div className="filter-group roster-filters"><label className="search-field"><Search size={16} /><input placeholder="Tìm nhân viên…" value={search} onChange={e => setSearch(e.target.value)} /></label><select value={department} onChange={e => setDepartment(e.target.value)}><option>Tất cả bộ phận</option>{departments.map(d => <option key={d} value={d}>{deptName(d)}</option>)}</select><select value={shiftFilter} onChange={e => setShiftFilter(e.target.value)}><option>Tất cả ca chính</option>{primaryShifts.map(s => <option key={s} value={s}>{shiftName[s]}</option>)}</select></div><div className="shift-legend">{primaryShifts.map(s => <span key={s}><i className={shiftClass(s)} />{shiftName[s]}</span>)}</div><div className="people-list">{onDutyMatching.map(p => <div className={`person-row ${p.eid === employee.eid ? "is-self" : ""}`} key={p.eid}><span className="person-avatar">{avatarInitial(p.name)}</span><div className="person-name"><b>{displayName(p.name)}{p.eid === employee.eid && <em>BẠN</em>}</b><small>{p.eid} · {deptName(p.department)}</small></div><span className={`person-shift ${shiftClass(p.shifts[dateIndex])}`}>{shortName[p.shifts[dateIndex]]}</span><span className="person-time">{shiftName[p.shifts[dateIndex]]}</span></div>)}{onDutyMatching.length === 0 && <div className="empty-state"><CalendarDays size={24} /><b>Không tìm thấy nhân viên phù hợp</b><span>Thử bỏ bộ lọc hoặc chọn ngày khác.</span></div>}</div><div className="roster-footer">Hiển thị người đi làm · nghỉ/phép không nằm trong danh sách này <span>{onDutyMatching.length} kết quả</span></div></div></section>
+          <section className="daily-shift-section" aria-labelledby="daily-shifts-title"><div className="daily-shift-heading"><div><h2 id="daily-shifts-title">Bốn ca trong ngày</h2><p>Chạm vào từng ca để bung toàn bộ danh sách nhân viên</p></div><span>{fmtDate(activeDate)}</span></div><div className="daily-shift-grid">{dailyShiftCards.map(shift => { const people = dailyShiftPeople[shift.code] ?? []; const expanded = !!expandedDailyShifts[shift.code]; const panelId = `daily-shift-${shift.code}`; return <article className={`daily-shift-card ${expanded ? "is-open" : ""}`} key={shift.code}><button className="daily-shift-toggle" type="button" aria-expanded={expanded} aria-controls={panelId} onClick={() => setExpandedDailyShifts(current => ({ ...current, [shift.code]: !current[shift.code] }))}><span className={`daily-shift-marker ${shiftClass(shift.code)}`} /><span className="daily-shift-main"><span className="daily-shift-title"><b>{shift.title}</b><small>{shift.time} · {shift.code}</small></span><span className="daily-shift-count">{people.length} người</span></span><ChevronDown className="daily-shift-chevron" size={17} aria-hidden="true" /></button><div className="daily-shift-content" id={panelId} aria-hidden={!expanded}><div className="daily-shift-content-inner">{people.length ? people.map(person => <div className={`daily-shift-person ${person.eid === employee.eid ? "is-self" : ""}`} key={person.eid}><span className="person-avatar">{avatarInitial(person.name)}</span><span className="daily-shift-person-info"><b>{displayName(person.name)}{person.eid === employee.eid && <em>BẠN</em>}</b><small>{person.eid} · {deptName(person.department)}</small></span></div>) : <p className="daily-shift-empty">Chưa có nhân viên trong ca này.</p>}</div></div></article>; })}</div></section>
+          <section className="roster-card" aria-labelledby="roster-list-heading"><div className="section-head roster-section-head"><div><h2 id="roster-list-heading">Ai đang làm ngày này?</h2><p>Danh sách người đi ca theo bộ phận</p></div><button type="button" className="roster-collapse-toggle" aria-expanded={rosterListExpanded} aria-controls="employee-roster-list" aria-label={rosterListExpanded ? "Thu gọn danh sách nhân viên" : "Mở danh sách nhân viên"} onClick={() => setRosterListExpanded(value => !value)}><span>{rosterListExpanded ? "Thu gọn" : "Mở danh sách"} · {onDutyMatching.length} người</span><ChevronDown size={16} aria-hidden="true" /></button></div><div id="employee-roster-list" className={`roster-list-panel ${rosterListExpanded ? "is-open" : ""}`} aria-hidden={!rosterListExpanded} inert={!rosterListExpanded}><div className="roster-list-panel-inner"><div className="filter-group roster-filters"><label className="search-field"><Search size={16} /><input placeholder="Tìm nhân viên…" value={search} onChange={e => setSearch(e.target.value)} /></label><select value={department} onChange={e => setDepartment(e.target.value)}><option>Tất cả bộ phận</option>{departments.map(d => <option key={d} value={d}>{deptName(d)}</option>)}</select><select value={shiftFilter} onChange={e => setShiftFilter(e.target.value)}><option>Tất cả ca chính</option>{primaryShifts.map(s => <option key={s} value={s}>{shiftName[s]}</option>)}</select></div><div className="shift-legend">{primaryShifts.map(s => <span key={s}><i className={shiftClass(s)} />{shiftName[s]}</span>)}</div><div className="people-list">{onDutyMatching.map(p => <div className={`person-row ${p.eid === employee.eid ? "is-self" : ""}`} key={p.eid}><span className="person-avatar">{avatarInitial(p.name)}</span><div className="person-name"><b>{displayName(p.name)}{p.eid === employee.eid && <em>BẠN</em>}</b><small>{p.eid} · {deptName(p.department)}</small></div><span className={`person-shift ${shiftClass(p.shifts[dateIndex])}`}>{shortName[p.shifts[dateIndex]]}</span><span className="person-time">{shiftName[p.shifts[dateIndex]]}</span></div>)}{onDutyMatching.length === 0 && <div className="empty-state"><CalendarDays size={24} /><b>Không tìm thấy nhân viên phù hợp</b><span>Thử bỏ bộ lọc hoặc chọn ngày khác.</span></div>}</div><div className="roster-footer">Hiển thị người đi làm · nghỉ/phép không nằm trong danh sách này <span>{onDutyMatching.length} kết quả</span></div></div></div></section>
         </> : <>
           <section className="excel-toolbar"><div className="excel-intro"><div className="excel-symbol"><FileSpreadsheet size={21} /></div><div><b>Workbook lịch ca</b><span>{roster.length} nhân viên · {days.length} ngày · lưu tự động lên máy chủ</span></div></div><div className="excel-actions"><input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" hidden onChange={e => void importWorkbook(e.target.files?.[0])} /><button className="secondary-button" onClick={() => fileRef.current?.click()}><Upload size={16} />Nhập Excel</button><input ref={pdfFileRef} type="file" accept=".pdf,application/pdf" hidden onChange={e => void importPdf(e.target.files?.[0])} /><button className="secondary-button" type="button" disabled={pdfReading} onClick={() => pdfFileRef.current?.click()}>{pdfReading ? <LoaderCircle className="loading-spinner" size={16} /> : <FileSpreadsheet size={16} />}{pdfReading ? "Đang đọc PDF…" : "PDF → Excel"}</button><button className="primary-button" onClick={downloadWorkbook}><ArrowDownToLine size={16} />Xuất Excel</button></div></section>
           <div className="excel-help"><span className="info-dot">i</span><span>PDF mẫu một trang có text layer được đọc trực tiếp trong trình duyệt, không tải lên máy chủ. Bạn xem toàn bộ bảng trước; chỉ bấm xác nhận mới thay lịch trên máy chủ. PDF scan/ảnh chưa hỗ trợ.</span><button onClick={downloadWorkbook}>Tải mẫu Excel</button></div>
@@ -332,5 +370,5 @@ export default function Home() {
         <footer className="page-footer"><span>CA LÀM <b>·</b> Chu kỳ 21 → 20</span><span><span className="footer-status" />{status}</span></footer>
       </main>
     </div>
-  </div>{postLoginIntro ? <div className="post-login-intro" role="status" aria-label="Đang mở Lịch ca"><div className="auth-loading-logo"><div className="lichca-intro-stage"><div className="lichca-intro-lines" aria-hidden="true" /><div className="lichca-intro-brand"><div className="lichca-intro-badge"><CalendarDays size={37} strokeWidth={1.8} /></div><p className="lichca-intro-title">Lịch ca</p><span className="lichca-intro-tagline">Rõ ràng mỗi ngày</span></div></div></div></div> : null}{welcomeNotice}</>;
+  </div>{postLoginIntro ? <div className="post-login-intro" role="status" aria-label="Đang mở Lịch ca"><div className="lichca-intro-brand"><div className="lichca-intro-badge"><CalendarDays size={30} strokeWidth={1.8} /></div><p className="lichca-intro-title">Lịch ca</p></div></div> : null}{welcomeNotice}</>;
 }

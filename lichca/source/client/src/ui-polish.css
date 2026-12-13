@@ -122,8 +122,108 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   .login-card{border-radius:17px}
   .month-calendar-day{border-radius:7px}
 }
+
+/* Compact sign-in: keep only the employee code, optional manager code, and current period. */
+.login-shell{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  place-items:center;
+  min-height:100vh;
+  min-height:100svh;
+  padding:24px 16px;
+  background:#fff;
+}
+.login-card{
+  width:min(100%,360px);
+  margin:0;
+  padding:28px 24px 22px;
+  border:1px solid #e8e8e8;
+  border-radius:18px;
+  background:#fff;
+  box-shadow:0 8px 28px rgba(0,0,0,.055);
+}
+.login-card::before{content:none!important;animation:none!important}
+.login-brand-row{display:flex;justify-content:center;margin:0 0 17px}
+.login-card .brand-mark{display:grid;place-items:center;width:46px;height:46px;margin:0;border-radius:14px;background:#171717;color:#fff;box-shadow:none}
+.login-card h1{margin:0;text-align:center;font-size:25px;line-height:1.2;letter-spacing:-.035em;color:#171717}
+.login-copy{margin:8px 0 22px;text-align:center;font-size:12px;line-height:1.5;color:#777}
+.login-card form label{display:block;margin:13px 0 7px;font-size:11px;font-weight:650;color:#505050}
+.login-card .input-wrap{height:48px;border-radius:11px}
+.login-card .input-wrap svg{flex:0 0 auto}
+.login-card .input-wrap input{min-width:0;font-size:13px}
+.login-card .full-button{width:100%;min-height:47px;margin-top:17px;border-radius:11px;font-size:13px}
+.login-card .form-error{margin:10px 0 0;font-size:12px;line-height:1.45}
+.manager-mode-toggle{display:flex;align-items:center;justify-content:center;gap:7px;min-height:38px;margin:10px auto 0;padding:0 8px;border:0;background:transparent;font-size:11px;font-weight:600}
+.manager-mode-toggle:hover:not(:disabled){background:#f6f6f6;border-radius:8px}
+.login-period{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:16px;padding:11px 10px;border:1px solid #ededed;border-radius:10px;background:#fafafa;color:#777;font-size:10px}
+.login-period b{color:#333;font-size:10px;font-weight:650}
+.login-aside,.welcome-note{display:none!important}
+
+/* Avoid re-running entrance effects on the entire schedule whenever a small control changes. */
+.app-shell,.topbar,.view-panel,.month-calendar-card,.date-strip-card,.summary-card,.roster-card,.excel-toolbar,.daily-shift-card,.person-row,.month-calendar-day{
+  animation:none!important;
+}
+.view-panel{animation:view-panel-light .16s ease-out both!important}
+@keyframes view-panel-light{from{opacity:.86;transform:translateY(3px)}to{opacity:1;transform:none}}
+.month-calendar-day,.month-calendar-day.selected{filter:none!important;transform-style:flat}
+.month-calendar-day.selected::after{content:none!important;animation:none!important}
+.daily-shift-card::before,.daily-shift-card.is-open::before{content:none!important;animation:none!important}
+.daily-shift-card.is-open{transform:none;box-shadow:var(--ui-shadow-card)}
+.daily-shift-content,.daily-shift-card.is-open .daily-shift-content{transition:grid-template-rows 190ms var(--ui-ease),opacity 150ms ease}
+.daily-shift-card.is-open .daily-shift-person{animation:none!important;opacity:1;transform:none}
+.daily-shift-card.is-open .daily-shift-chevron{transition:transform 160ms var(--ui-ease)}
+.roster-list-panel{
+  display:grid;
+  grid-template-rows:0fr;
+  visibility:hidden;
+  opacity:0;
+  overflow:hidden;
+  overflow-anchor:none;
+  transition:grid-template-rows 210ms var(--ui-ease),opacity 150ms ease,visibility 0s 210ms;
+}
+.roster-list-panel.is-open{
+  grid-template-rows:1fr;
+  visibility:visible;
+  opacity:1;
+  transition:grid-template-rows 210ms var(--ui-ease),opacity 150ms ease,visibility 0s;
+}
+.roster-list-panel-inner{min-height:0;overflow:hidden}
+
+/* Scroll chrome changes by compositor transform; scroll events do not update React state. */
+.app-shell .topbar,.app-shell .side-nav{
+  transition:transform 180ms cubic-bezier(.22,.61,.36,1),opacity 130ms linear;
+  will-change:transform;
+  backface-visibility:hidden;
+}
+.app-shell.chrome-hidden .topbar{transform:translate3d(0,-100%,0)}
+.app-shell.chrome-hidden .side-nav{transform:translate3d(0,calc(100% + 8px),0)}
+
+/* Loading and post-login feedback stay brief and visually quiet. */
+.auth-loading{background:#fff}
+.auth-loading-card{display:flex;align-items:center;gap:12px;padding:0;border:0;background:transparent;box-shadow:none;backdrop-filter:none}
+.auth-loading-card .brand-mark{width:42px;height:42px;margin:0;box-shadow:none}
+.auth-loading-card p{margin:0;color:#333;font-size:13px;font-weight:600}
+.auth-loading-exit{animation:auth-loading-quick-exit 180ms ease-out forwards}
+@keyframes auth-loading-quick-exit{to{opacity:0}}
+.post-login-intro{animation:post-login-quick-exit 260ms ease-out forwards}
+@keyframes post-login-quick-exit{to{opacity:0}}
+.post-login-intro .lichca-intro-brand{display:flex;align-items:center;gap:11px;animation:none;transform:none}
+.post-login-intro .lichca-intro-badge{display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:#171717;color:#fff;animation:none;transform:none;box-shadow:none}
+.post-login-intro .lichca-intro-title{margin:0;color:#171717;font-size:20px;font-weight:650;letter-spacing:-.03em;animation:none;transform:none}
+.post-login-intro .lichca-intro-tagline,.post-login-intro .lichca-intro-lines{display:none!important}
+
+@media(max-width:760px){
+  .login-shell{padding:18px 16px}
+  .login-card{width:min(100%,360px);padding:25px 20px 20px}
+}
+@media(max-width:360px){
+  .login-card{padding-right:17px;padding-left:17px}
+  .login-card h1{font-size:23px}
+}
 @media(prefers-reduced-motion:reduce){
   .brand-mark::before,.topbar::after,.month-calendar-card::before,.login-card::before,.welcome-notice-card::before{animation:none!important;display:none!important}
   .primary-button:not(:disabled),.month-calendar-day.selected::after,.daily-shift-card.is-open::before{animation:none!important}
+  .roster-list-panel,.roster-list-panel.is-open,.daily-shift-content,.daily-shift-card.is-open .daily-shift-content{transition-duration:1ms}
+  .post-login-intro,.auth-loading-exit{animation-duration:1ms}
   .month-calendar-card:hover,.date-strip-card:hover,.summary-card:hover,.roster-card:hover,.excel-toolbar:hover,.daily-shift-card:hover,.pdf-review-card:hover,.month-calendar-day:not(:disabled):hover,.nav-item:hover,.date-chip:hover:not(.selected),.person-row:hover,.primary-button:hover,.secondary-button:hover,.icon-button:hover{transform:none!important}
 }
