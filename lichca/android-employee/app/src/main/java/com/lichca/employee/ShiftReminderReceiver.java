@@ -25,12 +25,20 @@ public final class ShiftReminderReceiver extends BroadcastReceiver {
         NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         Intent open = new Intent(context, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent pending = PendingIntent.getActivity(context, 1, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        String[] nameLines = (names == null || names.trim().isEmpty()) ? new String[]{"Chưa có dữ liệu nhân viên"} : names.split("\\s*,\\s*");
+        android.app.Notification.InboxStyle peopleStyle = new android.app.Notification.InboxStyle();
+        int visibleNames = Math.min(nameLines.length, 7);
+        for (int i = 0; i < visibleNames; i++) peopleStyle.addLine("• " + nameLines[i].trim());
+        if (nameLines.length > visibleNames) peopleStyle.setSummaryText("+ " + (nameLines.length - visibleNames) + " nhân viên khác");
         android.app.Notification notification = new android.app.Notification.Builder(context, CHANNEL_ID)
                 .setSmallIcon(com.lichca.employee.R.drawable.ic_notification)
                 .setLargeIcon(BitmapFactory.decodeResource(context.getResources(), com.lichca.employee.R.drawable.ic_launcher))
-                .setContentTitle("Lịch ca · Nhắc lịch ca")
-                .setContentText("Còn 1 giờ đến ca " + time + " ngày " + date + ".")
-                .setStyle(new android.app.Notification.BigTextStyle().bigText("Nhân viên bắt đầu ca này: " + (names == null ? "Không có dữ liệu tên" : names) + ". Chúc mọi người vào ca đúng giờ!"))
+                .setColor(android.graphics.Color.rgb(23, 23, 23))
+                .setCategory(android.app.Notification.CATEGORY_EVENT)
+                .setContentTitle("Ca " + time + " · còn 1 giờ")
+                .setContentText(nameLines.length + " nhân viên bắt đầu ca này")
+                .setSubText("Lịch ca · " + date)
+                .setStyle(peopleStyle)
                 .setAutoCancel(true).setContentIntent(pending).build();
         if (Build.VERSION.SDK_INT < 33 || context.checkSelfPermission("android.permission.POST_NOTIFICATIONS") == android.content.pm.PackageManager.PERMISSION_GRANTED) manager.notify(NOTIFICATION_ID, notification);
     }
