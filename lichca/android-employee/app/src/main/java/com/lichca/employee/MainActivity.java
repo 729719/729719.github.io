@@ -253,7 +253,10 @@ public final class MainActivity extends Activity {
                         Intent intent = new Intent(MainActivity.this, ShiftReminderReceiver.class).putExtra(ShiftReminderReceiver.EXTRA_CODE, code).putExtra(ShiftReminderReceiver.EXTRA_DATE, date).putExtra(ShiftReminderReceiver.EXTRA_NAMES, groups.get(code).toString());
                         int requestCode = 5000 + day * 100 + Math.abs(code.hashCode() % 90);
                         PendingIntent pending = PendingIntent.getBroadcast(MainActivity.this, requestCode, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-                        if (Build.VERSION.SDK_INT >= 23) alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when.getTimeInMillis(), pending); else alarms.setExact(AlarmManager.RTC_WAKEUP, when.getTimeInMillis(), pending);
+                        boolean canUseExact = Build.VERSION.SDK_INT < 31 || alarms.canScheduleExactAlarms();
+                        if (canUseExact && Build.VERSION.SDK_INT >= 23) alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when.getTimeInMillis(), pending);
+                        else if (Build.VERSION.SDK_INT >= 23) alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when.getTimeInMillis(), pending);
+                        else alarms.set(AlarmManager.RTC_WAKEUP, when.getTimeInMillis(), pending);
                     }
                 }
             } catch (Exception ignored) { }
