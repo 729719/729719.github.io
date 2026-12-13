@@ -7,6 +7,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
+import android.graphics.BitmapFactory;
 
 public final class ShiftReminderReceiver extends BroadcastReceiver {
     public static final String CHANNEL_ID = "shift-reminders";
@@ -25,7 +26,9 @@ public final class ShiftReminderReceiver extends BroadcastReceiver {
         Intent open = new Intent(context, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent pending = PendingIntent.getActivity(context, 1, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         android.app.Notification notification = new android.app.Notification.Builder(context, CHANNEL_ID)
-                .setSmallIcon(com.lichca.employee.R.drawable.ic_launcher).setContentTitle("Nhắc lịch ca")
+                .setSmallIcon(com.lichca.employee.R.drawable.ic_notification)
+                .setLargeIcon(BitmapFactory.decodeResource(context.getResources(), com.lichca.employee.R.drawable.ic_launcher))
+                .setContentTitle("Lịch ca · Nhắc lịch ca")
                 .setContentText("Còn 1 giờ đến ca " + time + " ngày " + date + ".")
                 .setStyle(new android.app.Notification.BigTextStyle().bigText("Nhân viên bắt đầu ca này: " + (names == null ? "Không có dữ liệu tên" : names) + ". Chúc mọi người vào ca đúng giờ!"))
                 .setAutoCancel(true).setContentIntent(pending).build();
