@@ -81,7 +81,7 @@ public final class MainActivity extends Activity {
                 FrameLayout.LayoutParams.MATCH_PARENT));
 
         setContentView(root);
-        requestNotificationPermission();
+        root.postDelayed(this::requestNotificationPermission, 900L);
         startupStartedAt = System.currentTimeMillis();
 
         webView.setWebViewClient(new WebViewClient() {
