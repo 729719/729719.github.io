@@ -1,6 +1,8 @@
 package com.lichca.employee;
 
 import android.app.Activity;
+import android.app.AlarmManager;
+import android.app.PendingIntent;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.res.ColorStateList;
@@ -20,12 +22,14 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.JavascriptInterface;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
+import org.json.JSONArray;
 
 public final class MainActivity extends Activity {
     private static final String START_URL = "https://729719.github.io/lichca/";
@@ -41,6 +45,7 @@ public final class MainActivity extends Activity {
     private View offlinePanel;
     private long startupStartedAt;
     private boolean startupFinished;
+    private static final int NOTIFICATION_PERMISSION = 17;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -57,6 +62,7 @@ public final class MainActivity extends Activity {
         webView.setBackgroundColor(Color.WHITE);
         webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
         configureWebView(webView);
+        webView.addJavascriptInterface(new LichCaBridge(), "AndroidLichCa");
         root.addView(webView, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT));
@@ -75,6 +81,7 @@ public final class MainActivity extends Activity {
                 FrameLayout.LayoutParams.MATCH_PARENT));
 
         setContentView(root);
+        requestNotificationPermission();
         startupStartedAt = System.currentTimeMillis();
 
         webView.setWebViewClient(new WebViewClient() {
@@ -211,6 +218,36 @@ public final class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             // The site sends credentialed API requests to its separate Cloudflare Worker origin.
             cookies.setAcceptThirdPartyCookies(view, true);
+        }
+    }
+
+    private void requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, NOTIFICATION_PERMISSION);
+        ShiftReminderReceiver.createChannel(this);
+    }
+
+    private final class LichCaBridge {
+        @JavascriptInterface public void requestNotifications() { runOnUiThread(MainActivity.this::requestNotificationPermission); }
+        @JavascriptInterface public void setReminderEnabled(boolean enabled) { getPreferences(MODE_PRIVATE).edit().putBoolean("reminders", enabled).apply(); }
+        @JavascriptInterface public void setShiftSchedule(String eid, String periodStart, String rawShifts) {
+            if (!getPreferences(MODE_PRIVATE).getBoolean("reminders", true)) return;
+            try {
+                JSONArray shifts = new JSONArray(rawShifts);
+                AlarmManager alarms = (AlarmManager) getSystemService(ALARM_SERVICE);
+                String[] parts = periodStart.split("-");
+                for (int i = 0; i < shifts.length(); i++) {
+                    String code = shifts.optString(i, "");
+                    if (!code.matches("\\d{4}_\\d+")) continue;
+                    java.util.Calendar when = java.util.Calendar.getInstance();
+                    when.set(Integer.parseInt(parts[0]), Integer.parseInt(parts[1]) - 1, Integer.parseInt(parts[2]), Integer.parseInt(code.substring(0, 2)), Integer.parseInt(code.substring(2, 4)), 0);
+                    when.add(java.util.Calendar.DATE, i);
+                    when.add(java.util.Calendar.HOUR_OF_DAY, -1);
+                    if (when.getTimeInMillis() <= System.currentTimeMillis()) continue;
+                    Intent intent = new Intent(MainActivity.this, ShiftReminderReceiver.class).putExtra(ShiftReminderReceiver.EXTRA_CODE, code).putExtra(ShiftReminderReceiver.EXTRA_DATE, periodStart);
+                    PendingIntent pending = PendingIntent.getBroadcast(MainActivity.this, 5000 + i, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                    if (Build.VERSION.SDK_INT >= 23) alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when.getTimeInMillis(), pending); else alarms.setExact(AlarmManager.RTC_WAKEUP, when.getTimeInMillis(), pending);
+                }
+            } catch (Exception ignored) { }
         }
     }
 
