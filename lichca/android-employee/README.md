@@ -2,6 +2,12 @@
 
 Đây là APK Android dạng WebView gọn nhẹ, mở giao diện nhân viên đang chạy tại `https://729719.github.io/lichca/`. APK dùng chính website và API hiện tại; không sao chép, tạo bản lưu hay thay đổi dữ liệu lịch. App quản lý Expo/React Native ở `../mobile` được giữ nguyên.
 
+## Giao diện
+
+- Màn mở app nền trắng tối giản với logo và tên “Lịch ca”; tự mờ nhẹ khi lịch tải xong.
+- Thanh tiến độ mảnh chỉ hiện khi cần; lỗi mạng có màn thử lại gọn, cùng tông đen-trắng.
+- Không thêm thanh điều hướng hay bước giới thiệu riêng; giao diện lịch và đăng nhập vẫn là giao diện web hiện tại.
+
 ## Build APK thử nghiệm
 
 Yêu cầu JDK 17 trở lên, Android SDK Platform 36, Build Tools 36.0.0 và Gradle 9.6.0. Đặt `sdk.dir` trong `local.properties` (tệp này không đưa lên Git), sau đó chạy:
