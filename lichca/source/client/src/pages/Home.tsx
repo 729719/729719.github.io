@@ -10,7 +10,7 @@ import { validatePdfPeriod } from "@/lib/roster-pdf";
 type Person = { eid: string; name: string; department: string; shifts: string[] };
 type UserRole = "employee" | "manager";
 type ScheduleState = { periodStart: string; roster: Person[]; role?: UserRole };
-type AndroidLichCaBridge = { requestNotifications?: () => void; setShiftSchedule?: (eid: string, periodStart: string, shiftsJson: string) => void; setReminderEnabled?: (enabled: boolean) => void };
+type AndroidLichCaBridge = { requestNotifications?: () => void; setRosterSchedule?: (periodStart: string, rosterJson: string) => void; setReminderEnabled?: (enabled: boolean) => void };
 type PdfImportPreview = { fileName: string; roster: Person[]; periodStart: string; headerDayNumbers: number[]; errors: string[] };
 const seedPeriod = "2026-11-21";
 const shifts = ["", "0600_9", "0830_9", "0830_10", "1100_9", "1200_9", "1400_9", "2200_9", "RDO", "PH", "AL", "BD", "TIL", "TIL/AL"];
@@ -201,7 +201,7 @@ export default function Home() {
 
   useEffect(() => {
     if (!employee || !readyRoster) return;
-    androidBridge()?.setShiftSchedule?.(employee.eid, periodStart, JSON.stringify(employee.shifts));
+    androidBridge()?.setRosterSchedule?.(periodStart, JSON.stringify(roster));
   }, [employee, periodStart, readyRoster]);
 
   useEffect(() => {
