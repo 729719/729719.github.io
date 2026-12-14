@@ -178,6 +178,7 @@ const scheduleIosReminders = async (currentSchedule: Schedule) => {
         subtitle: 'Còn 1 giờ đến giờ làm',
         body: `${reminder.names.length} nhân viên: ${reminder.names.join(', ')}`,
         sound: 'default',
+        categoryIdentifier: 'shift-reminder',
         data: { periodStart: currentSchedule.periodStart, shiftCode: reminder.code },
       },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: reminder.at },
@@ -339,6 +340,11 @@ function AppContent() {
 
   useEffect(() => {
     if (!schedule) return;
+    if (Platform.OS === 'ios') {
+      Notifications.setNotificationCategoryAsync('shift-reminder', [
+        { identifier: 'open-schedule', buttonTitle: 'Mở lịch', options: { opensAppToForeground: true } },
+      ]).catch(() => undefined);
+    }
     scheduleIosReminders(schedule).catch(() => undefined);
     const subscription = AppState.addEventListener('change', state => {
       if (state === 'active') scheduleIosReminders(schedule).catch(() => undefined);
