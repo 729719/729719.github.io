@@ -5,6 +5,7 @@ import * as LocalAuthentication from 'expo-local-authentication';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
+import * as Notifications from 'expo-notifications';
 import * as XLSX from 'xlsx';
 import { readRosterPdfFile } from './readPdf';
 import { validatePdfPeriod } from './pdfRoster';
@@ -77,6 +78,15 @@ const apiErrorText: Record<string, string> = {
   too_many_attempts: 'Bạn đã thử quá nhiều lần. Vui lòng đợi rồi thử lại.',
 };
 
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldShowBanner: true,
+    shouldShowList: true,
+    shouldPlaySound: true,
+    shouldSetBadge: false,
+  }),
+});
+
 const req = async (path: string, token?: string, init: RequestInit = {}) => {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 20_000);
@@ -129,6 +139,52 @@ const normalizeSchedule = (value: ApiSchedule): Schedule => {
   }
   return { periodStart: value.periodStart, roster, role: 'manager' };
 };
+const scheduleIosReminders = async (currentSchedule: Schedule) => {
+  if (Platform.OS !== 'ios') return;
+  const existing = await Notifications.getPermissionsAsync();
+  const permission = existing.status === Notifications.PermissionStatus.GRANTED
+    ? existing
+    : await Notifications.requestPermissionsAsync({ ios: { allowAlert: true, allowBadge: false, allowSound: true } });
+  if (permission.status !== Notifications.PermissionStatus.GRANTED) return;
+
+  const now = new Date();
+  const reminders: Array<{ at: Date; code: string; names: string[] }> = [];
+  for (const [dayIndex, date] of dateHeaders(currentSchedule.periodStart).entries()) {
+    const [year, month, day] = date.split('-').map(Number);
+    const byCode = new Map<string, string[]>();
+    currentSchedule.roster.forEach(person => {
+      const code = person.shifts[dayIndex] || '';
+      if (!/^\d{4}_\d+$/.test(code)) return;
+      const names = byCode.get(code) || [];
+      names.push(person.name);
+      byCode.set(code, names);
+    });
+    for (const [code, names] of byCode) {
+      const startsAt = new Date(year, month - 1, day, Number(code.slice(0, 2)), Number(code.slice(2, 4)), 0, 0);
+      const reminderAt = new Date(startsAt.getTime() - 60 * 60 * 1000);
+      if (reminderAt > now) reminders.push({ at: reminderAt, code, names });
+    }
+  }
+
+  reminders.sort((a, b) => a.at.getTime() - b.at.getTime());
+  await Notifications.cancelAllScheduledNotificationsAsync();
+  // iOS giới hạn số notification local đang chờ; luôn ưu tiên 64 ca gần nhất.
+  for (const reminder of reminders.slice(0, 64)) {
+    const time = `${reminder.code.slice(0, 2)}:${reminder.code.slice(2, 4)}`;
+    await Notifications.scheduleNotificationAsync({
+      identifier: `lichca-${reminder.at.getTime()}-${reminder.code}`,
+      content: {
+        title: `Lịch ca · Ca ${time}`,
+        subtitle: 'Còn 1 giờ đến giờ làm',
+        body: `${reminder.names.length} nhân viên: ${reminder.names.join(', ')}`,
+        sound: 'default',
+        data: { periodStart: currentSchedule.periodStart, shiftCode: reminder.code },
+      },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: reminder.at },
+    });
+  }
+};
+
 const shiftColor = (code: string) => code === 'AL' || code === 'PH' ? '#e7f3ec' : code === 'RDO' ? '#f1edfb' : code === 'BD' || code === 'TIL' ? '#fff2dc' : code ? '#edf3fa' : '#f5f5f5';
 const blankRoster = (roster: Employee[], period: string) => roster.map(person => ({ ...person, shifts: Array(dateHeaders(period).length).fill('') }));
 
@@ -280,6 +336,15 @@ function AppContent() {
     const subscription = AppState.addEventListener('change', state => { if (state === 'active') updateToday(); });
     return () => subscription.remove();
   }, []);
+
+  useEffect(() => {
+    if (!schedule) return;
+    scheduleIosReminders(schedule).catch(() => undefined);
+    const subscription = AppState.addEventListener('change', state => {
+      if (state === 'active') scheduleIosReminders(schedule).catch(() => undefined);
+    });
+    return () => subscription.remove();
+  }, [schedule]);
 
   const login = async () => {
     if (!employeeCode.trim() || !managerCode) {

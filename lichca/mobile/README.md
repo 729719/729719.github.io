@@ -17,6 +17,12 @@ Open the project with Expo Go for UI/API development, or build a native iOS proj
 
 Login requires the roster employee code and manager code. The app rejects non-manager roles even if login succeeds. Schedule mutations are only sent after local validation, and both Excel and PDF imports always present a validation preview followed by an explicit confirmation before PUT.
 
+## iOS shift reminders
+
+After a schedule is loaded, the app automatically asks for iOS notification permission; no notification toggle is shown in the UI. When permission is granted, it creates local notifications one hour before each upcoming numeric shift (`HHMM_number`). Each notification includes the shift time, the number of employees, and their names. These are local device notifications, so they continue to fire while the app is closed and do not require a push server or APNs token.
+
+iOS limits the number of pending local notifications. The app keeps the nearest 64 reminders and refreshes that list when the schedule changes or the app returns to the foreground. The first permission prompt must still be accepted by the user in iOS; if it is denied, open iPhone Settings → Notifications → Lịch Ca Manager to enable it.
+
 ## Excel and PDF interchange
 
 Use `.xlsx` files, first worksheet, with one header row and one employee per following row. Required leading columns are `eid`, `name`, `department`, followed by every date column in chronological order, formatted exactly `YYYY-MM-DD`, from the 21st through the 20th. Cells under date columns contain exactly one of:

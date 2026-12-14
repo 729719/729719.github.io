@@ -21,6 +21,13 @@
       ],
       "expo-document-picker",
       "expo-font",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/app-icon.png",
+          "color": "#24364B"
+        }
+      ],
       "expo-sharing",
       "expo-status-bar",
       [
