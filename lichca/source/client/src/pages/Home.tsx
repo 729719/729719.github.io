@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDownToLine, CalendarDays, Check, ChevronDown, Cloud, FileSpreadsheet, KeyRound, LoaderCircle, LogOut, Search, Upload, Users } from "lucide-react";
+import { ArrowDownToLine, CalendarDays, Check, ChevronDown, ChevronRight, Cloud, FileSpreadsheet, KeyRound, LoaderCircle, LogOut, Search, Upload, Users } from "lucide-react";
 import MonthlyLunarCalendar from "@/components/MonthlyLunarCalendar";
 import PdfRosterPreview from "@/components/PdfRosterPreview";
 import { apiUrl } from "@/lib/api-base";
@@ -28,6 +28,7 @@ const deptNames: Record<string, string> = { OFFICE: "Văn phòng", HVAC: "HVAC",
 const deptName = (v: string) => deptNames[v] ?? v;
 const toIso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const dayList = (start: string) => { const d = new Date(`${start}T12:00:00`); const end = new Date(d); end.setMonth(d.getMonth() + 1); end.setDate(20); const count = Math.round((end.getTime() - d.getTime()) / 86400000) + 1; return Array.from({ length: count }, (_, i) => { const x = new Date(d); x.setDate(d.getDate() + i); return x; }); };
+const nextPeriodStart = (start: string) => { const d = new Date(`${start}T12:00:00`); d.setMonth(d.getMonth() + 1); return toIso(new Date(d.getFullYear(), d.getMonth(), 21, 12)); };
 const fmtDay = (d: Date) => new Intl.DateTimeFormat("vi-VN", { weekday: "short" }).format(d).replace("Th ", "T");
 const fmtDate = (d: Date) => `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`;
 const periodLabel = (days: Date[]) => `${fmtDate(days[0])} – ${fmtDate(days[days.length - 1])}/${days[days.length - 1].getFullYear()}`;
@@ -262,6 +263,35 @@ export default function Home() {
     finally { setLoginLoading(false); }
   };
   const logout = () => { sessionStorage.removeItem("ca-session-token"); sessionStorage.removeItem("ca-lam-eid"); setSessionToken(""); setSignedIn(""); setRole("employee"); setManagerCode(""); setManagerMode(false); setDirty(false); setRoster([]); setReadyRoster(false); setView("schedule"); setRosterListExpanded(false); setPostLoginIntro(false); };
+  const viewNextPeriod = async () => {
+    if (role !== "manager" || !sessionToken || dirty) {
+      if (dirty) window.alert("Hãy chờ lịch hiện tại đồng bộ xong trước khi mở kỳ tiếp theo.");
+      return;
+    }
+    const targetPeriod = nextPeriodStart(periodStart);
+    try {
+      const response = await fetch(apiUrl(`/api/schedule?periodStart=${encodeURIComponent(targetPeriod)}`), { headers: { Authorization: `Bearer ${sessionToken}` } });
+      if (response.ok) {
+        const data = await response.json() as ScheduleState;
+        setRoster(data.roster);
+        setPeriodStart(data.periodStart || targetPeriod);
+        setSelectedDate(data.periodStart || targetPeriod);
+        setStatus("Đã mở kỳ tiếp theo");
+        return;
+      }
+      if (response.status !== 503) throw new Error("Không thể tải kỳ tiếp theo.");
+      if (!window.confirm(`Chưa có dữ liệu kỳ ${periodLabel(dayList(targetPeriod))}. Tạo kỳ trống để bắt đầu xếp lịch?`)) return;
+      const responseBody = await fetch(apiUrl("/api/schedule"), { method: "PUT", headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` }, body: JSON.stringify({ periodStart: targetPeriod, roster: roster.map(person => ({ ...person, shifts: Array(dayList(targetPeriod).length).fill("") })) }) });
+      if (!responseBody.ok) throw new Error("Không thể tạo kỳ tiếp theo.");
+      const created = await responseBody.json().catch(() => ({})) as ScheduleState;
+      setRoster(created.roster || roster.map(person => ({ ...person, shifts: Array(dayList(targetPeriod).length).fill("") })));
+      setPeriodStart(targetPeriod);
+      setSelectedDate(targetPeriod);
+      setStatus("Đã tạo kỳ tiếp theo");
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : "Không thể mở kỳ tiếp theo.");
+    }
+  };
 
   const writeWorkbook = async (targetRoster: Person[], targetPeriodStart: string) => {
     const XLSX = await import("xlsx");
@@ -352,7 +382,7 @@ export default function Home() {
       <aside className="side-nav"><p className="nav-label">KHÔNG GIAN LÀM VIỆC</p><button className={`nav-item ${view === "schedule" ? "active" : ""}`} onClick={() => setView("schedule")}><CalendarDays size={18} />Lịch tháng</button>{role === "manager" && <button className={`nav-item ${view === "manage" ? "active" : ""}`} onClick={() => setView("manage")}><FileSpreadsheet size={18} />Quản lý & Excel<span className="nav-count">{roster.length}</span></button>}<div className="nav-footer"><div className="period-mini"><span>KỲ LỊCH HIỆN TẠI</span><b>{periodLabel(days)}</b><small>{days.length} ngày · 21 → 20</small></div><div className="private-note"><Cloud size={15} /> Dữ liệu được lưu tự động</div></div></aside>
       <main className="content">
         <div className={`view-panel view-panel-${view}`} key={view}>
-        <div className="page-heading"><div><div className="breadcrumbs">BẢNG ĐIỀU PHỐI <span>/</span> {view === "schedule" ? "LỊCH CA" : "QUẢN LÝ LỊCH"}</div><h1>{view === "schedule" ? "Lịch ca làm việc" : "Quản lý lịch ca"}</h1><p>{view === "schedule" ? "Chọn một ngày để xem ca của bạn và đồng đội." : "Chỉnh từng ô ca, hoặc nhập/xuất lịch bằng Excel."}</p></div><div className="period-selector"><span className="calendar-icon"><CalendarDays size={16} /></span><div><small>KỲ LỊCH</small><b>{periodLabel(days)}</b></div><ChevronDown size={16} /></div></div>
+        <div className="page-heading"><div><div className="breadcrumbs">BẢNG ĐIỀU PHỐI <span>/</span> {view === "schedule" ? "LỊCH CA" : "QUẢN LÝ LỊCH"}</div><h1>{view === "schedule" ? "Lịch ca làm việc" : "Quản lý lịch ca"}</h1><p>{view === "schedule" ? "Chọn một ngày để xem ca của bạn và đồng đội." : "Chỉnh từng ô ca, hoặc nhập/xuất lịch bằng Excel."}</p></div><div className="period-selector"><span className="calendar-icon"><CalendarDays size={16} /></span><div><small>KỲ LỊCH</small><b>{periodLabel(days)}</b></div><ChevronDown size={16} />{role === "manager" && <button type="button" className="period-next-button" onClick={() => void viewNextPeriod()} disabled={dirty} title="Mở kỳ tiếp theo"><ChevronRight size={15} /><span>Xem kỳ tiếp theo</span></button>}</div></div>
         {view === "schedule" || role !== "manager" ? <>
           <MonthlyLunarCalendar days={days} shifts={employee.shifts} selectedDate={selectedDate} onSelectDate={setSelectedDate} />
           <div className="selected-day-row"><div><span className="selected-date-dot" />{activeDate.toLocaleDateString("vi-VN", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</div><span className="today-tag">KỲ {periodLabel(days)}</span></div>
