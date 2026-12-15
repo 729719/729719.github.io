@@ -59,6 +59,16 @@ const nextPeriod = (period: string) => {
   const next = new Date(parsed.year, parsed.month, 21);
   return `${next.getFullYear()}-${pad(next.getMonth() + 1)}-21`;
 };
+const currentPeriodStart = () => {
+  const now = new Date(Date.now() + 7 * 60 * 60 * 1000);
+  let year = now.getUTCFullYear();
+  let month = now.getUTCMonth() + 1;
+  if (now.getUTCDate() < 21) {
+    month -= 1;
+    if (month === 0) { month = 12; year -= 1; }
+  }
+  return `${year}-${pad(month)}-21`;
+};
 const prettyPeriod = (period: string) => {
   const parsed = parsePeriod(period);
   if (!parsed) return period || 'Chưa có kỳ';
@@ -340,6 +350,17 @@ function AppContent() {
   }, []);
 
   useEffect(() => {
+    if (!token || !schedule || !period) return;
+    const syncCurrentPeriod = () => {
+      const activePeriod = currentPeriodStart();
+      if (activePeriod > period) loadSchedule(token).catch(() => undefined);
+    };
+    const subscription = AppState.addEventListener('change', state => { if (state === 'active') syncCurrentPeriod(); });
+    syncCurrentPeriod();
+    return () => subscription.remove();
+  }, [loadSchedule, period, schedule, token]);
+
+  useEffect(() => {
     if (!schedule) return;
     if (Platform.OS === 'ios') {
       Notifications.setNotificationCategoryAsync('shift-reminder', [
@@ -498,9 +519,18 @@ function AppContent() {
     await exportWorkbook(blankRoster(schedule.roster, targetPeriod), targetPeriod, `lich-ca-mau-${targetPeriod}.xlsx`);
   };
 
-  const viewNextPeriod = () => {
+  const viewNextPeriod = async () => {
     if (!schedule || busy) return;
     const targetPeriod = nextPeriod(period);
+    try {
+      await loadSchedule(token, targetPeriod);
+      return;
+    } catch (error) {
+      if (!(error instanceof Error) || error.message !== apiErrorText.schedule_not_configured) {
+        Alert.alert('Không thể mở kỳ lịch', errorText(error, 'Vui lòng thử lại.'));
+        return;
+      }
+    }
     Alert.alert('Xem lịch tháng tiếp theo', `Tạo kỳ ${prettyPeriod(targetPeriod)} với các ca trống để bắt đầu xếp lịch?`, [
       { text: 'Hủy', style: 'cancel' },
       { text: 'Xem kỳ tiếp theo', onPress: async () => { const ok = await save(blankRoster(schedule.roster, targetPeriod), targetPeriod); if (ok) setPeriod(targetPeriod); } },
