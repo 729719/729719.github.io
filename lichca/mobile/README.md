@@ -23,6 +23,10 @@ After a schedule is loaded, the app automatically asks for iOS notification perm
 
 iOS limits the number of pending local notifications. The app keeps the nearest 64 reminders and refreshes that list when the schedule changes or the app returns to the foreground. The first permission prompt must still be accepted by the user in iOS; if it is denied, open iPhone Settings → Notifications → Lịch Ca Manager to enable it.
 
+## Uploading next month's schedule early
+
+The manager can upload the next 21-to-20 schedule before the current period ends. In **Công cụ**, use **Nhập Excel tháng sau** or **Nhập PDF tháng sau**. The file is validated against the next period's dates and saved as a separate schedule; it does not replace the currently active period. The API automatically serves the matching period to users when that period begins.
+
 ## Excel and PDF interchange
 
 Use `.xlsx` files, first worksheet, with one header row and one employee per following row. Required leading columns are `eid`, `name`, `department`, followed by every date column in chronological order, formatted exactly `YYYY-MM-DD`, from the 21st through the 20th. Cells under date columns contain exactly one of:

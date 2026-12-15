@@ -56,14 +56,36 @@ function randomToken() {
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-async function getSchedule(env) {
-  const row = await env.DB.prepare("SELECT data FROM schedule_state WHERE id = 'active' LIMIT 1").first();
-  if (!row?.data) return null;
-  try {
-    const value = JSON.parse(row.data);
-    if (value && typeof value.periodStart === "string" && Array.isArray(value.roster)) return value;
-  } catch {}
-  throw new Error("schedule_corrupt");
+function currentPeriodStart() {
+  const now = new Date(Date.now() + 7 * 60 * 60 * 1000);
+  let year = now.getUTCFullYear();
+  let month = now.getUTCMonth() + 1;
+  if (now.getUTCDate() < 21) {
+    month -= 1;
+    if (month === 0) { month = 12; year -= 1; }
+  }
+  return `${year}-${String(month).padStart(2, "0")}-21`;
+}
+
+async function getSchedule(env, requestedPeriod = "") {
+  const periodStart = requestedPeriod || currentPeriodStart();
+  const row = await env.DB.prepare("SELECT data FROM schedule_periods WHERE period_start = ? LIMIT 1").bind(periodStart).first();
+  if (row?.data) {
+    try {
+      const value = JSON.parse(row.data);
+      if (value && typeof value.periodStart === "string" && Array.isArray(value.roster)) return value;
+    } catch {}
+    throw new Error("schedule_corrupt");
+  }
+  // Fallback for an installation that has not run the multi-period migration yet.
+  const legacy = await env.DB.prepare("SELECT data FROM schedule_state WHERE id = 'active' LIMIT 1").first();
+  if (legacy?.data && (!requestedPeriod || requestedPeriod === currentPeriodStart())) {
+    try {
+      const value = JSON.parse(legacy.data);
+      if (value && typeof value.periodStart === "string" && Array.isArray(value.roster)) return value;
+    } catch {}
+  }
+  return null;
 }
 
 async function parseJson(request) {
@@ -176,14 +198,19 @@ async function updateSchedule(request, env, origin, session) {
   const data = JSON.stringify({ periodStart: body.periodStart, roster: body.roster });
   const rosterJson = JSON.stringify(body.roster);
   const now = new Date().toISOString();
-  const current = await env.DB.prepare("SELECT revision FROM schedule_state WHERE id = 'active' LIMIT 1").first();
+  const current = await env.DB.prepare("SELECT revision FROM schedule_periods WHERE period_start = ? LIMIT 1").bind(body.periodStart).first();
   const revision = (current?.revision || 0) + 1;
-  await env.DB.batch([
+  const statements = [
     env.DB.prepare("INSERT INTO schedule_revisions (period_start, roster_json, editor_eid, created_at) VALUES (?, ?, ?, ?)")
       .bind(body.periodStart, rosterJson, session.eid, now),
-    env.DB.prepare("INSERT INTO schedule_state (id, period_start, data, revision, updated_at) VALUES ('active', ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET period_start = excluded.period_start, data = excluded.data, revision = excluded.revision, updated_at = excluded.updated_at")
+    env.DB.prepare("INSERT INTO schedule_periods (period_start, data, revision, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(period_start) DO UPDATE SET data = excluded.data, revision = excluded.revision, updated_at = excluded.updated_at")
       .bind(body.periodStart, data, revision, now),
-  ]);
+  ];
+  if (body.periodStart === currentPeriodStart()) {
+    statements.push(env.DB.prepare("INSERT INTO schedule_state (id, period_start, data, revision, updated_at) VALUES ('active', ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET period_start = excluded.period_start, data = excluded.data, revision = excluded.revision, updated_at = excluded.updated_at")
+      .bind(body.periodStart, data, revision, now));
+  }
+  await env.DB.batch(statements);
   return json({ ok: true, revision }, 200, origin);
 }
 
@@ -203,7 +230,10 @@ export default {
       if (url.pathname === "/api/schedule" && request.method === "GET") {
         const session = await authenticate(request, env);
         if (!session) return json({ error: "unauthorized" }, 401, origin);
-        const schedule = await getSchedule(env);
+        const requestedPeriod = url.searchParams.get("periodStart") || "";
+        if (requestedPeriod && !validCycle(requestedPeriod)) return json({ error: "invalid_schedule" }, 400, origin);
+        if (requestedPeriod && session.role !== "manager") return json({ error: "manager_required" }, 403, origin);
+        const schedule = await getSchedule(env, requestedPeriod);
         if (!schedule) return json({ error: "schedule_not_configured" }, 503, origin);
         return json({ ...schedule, role: session.role }, 200, origin);
       }

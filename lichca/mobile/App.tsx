@@ -282,8 +282,9 @@ function AppContent() {
   const [collapsedShifts, setCollapsedShifts] = useState<Record<string, boolean>>(() => Object.fromEntries(SHIFT_GROUPS.map(({ code }) => [code, true])));
   const [employeeListExpanded, setEmployeeListExpanded] = useState(false);
 
-  const loadSchedule = useCallback(async (savedToken: string) => {
-    const data = await req('/api/schedule', savedToken) as ApiSchedule;
+  const loadSchedule = useCallback(async (savedToken: string, requestedPeriod = '') => {
+    const query = requestedPeriod ? `?periodStart=${encodeURIComponent(requestedPeriod)}` : '';
+    const data = await req(`/api/schedule${query}`, savedToken) as ApiSchedule;
     const normalized = normalizeSchedule(data);
     setSchedule(normalized);
     setPeriod(normalized.periodStart);
@@ -458,7 +459,7 @@ function AppContent() {
         if (person.shifts.some(code => !isSupportedShift(code))) throw new Error(`${person.name}: có mã ca không hợp lệ.`);
       }
       await req('/api/schedule', token, { method: 'PUT', body: JSON.stringify({ periodStart: targetPeriod, roster }) });
-      await loadSchedule(token);
+      await loadSchedule(token, targetPeriod);
       setEdit(null);
       Alert.alert('Đã lưu', 'Lịch làm việc đã được cập nhật.');
       return true;
@@ -497,7 +498,7 @@ function AppContent() {
     await exportWorkbook(blankRoster(schedule.roster, targetPeriod), targetPeriod, `lich-ca-mau-${targetPeriod}.xlsx`);
   };
 
-  const importExcel = async () => {
+  const importExcel = async (targetPeriod = period) => {
     if (!schedule || busy) return;
     try {
       const result = await DocumentPicker.getDocumentAsync({ type: ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/vnd.ms-excel'], copyToCacheDirectory: true });
@@ -508,10 +509,10 @@ function AppContent() {
       if (!sheet) throw new Error('Tệp Excel không có trang tính.');
       const rows: any[][] = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
       if (rows.length < 2) throw new Error('Tệp không có dữ liệu nhân viên.');
-      const expectedDates = dateHeaders(period);
+      const expectedDates = dateHeaders(targetPeriod);
       const errors: string[] = [];
       const warnings: string[] = [];
-      if (rows[0].length < expectedDates.length + 3) errors.push(`Bảng cần có 3 cột thông tin và ${expectedDates.length} cột ngày của kỳ đang chọn.`);
+      if (rows[0].length < expectedDates.length + 3) errors.push(`Bảng cần có 3 cột thông tin và ${expectedDates.length} cột ngày của kỳ ${prettyPeriod(targetPeriod)}.`);
       const seen = new Set<string>();
       const imported: Employee[] = [];
       rows.slice(1).forEach((row, rowIndex) => {
@@ -531,19 +532,19 @@ function AppContent() {
       });
       if (imported.length < 1 || imported.length > 500) errors.push('Danh sách cần từ 1 đến 500 nhân viên.');
       if (!imported.some(person => person.eid === cleanCode(employeeCode))) errors.push('Workbook cần giữ lại dòng mã nhân viên đang đăng nhập để duy trì phiên quản lý.');
-      if (imported.length !== schedule.roster.length) warnings.push(`Tệp có ${imported.length} nhân viên; danh sách hiện có ${schedule.roster.length}. Khi xác nhận, lịch hiện tại sẽ được thay toàn bộ.`);
-      setPreview({ periodStart: period, fileName: result.assets[0].name || 'lich-ca.xlsx', headerDayNumbers: expectedDates.map(date => Number(date.slice(-2))), roster: imported, errors, warnings });
+      if (imported.length !== schedule.roster.length) warnings.push(`Tệp có ${imported.length} nhân viên; danh sách hiện có ${schedule.roster.length}. Khi xác nhận, lịch kỳ ${prettyPeriod(targetPeriod)} sẽ được thay toàn bộ.`);
+      setPreview({ periodStart: targetPeriod, fileName: result.assets[0].name || 'lich-ca.xlsx', headerDayNumbers: expectedDates.map(date => Number(date.slice(-2))), roster: imported, errors, warnings });
     } catch (error) { Alert.alert('Không đọc được Excel', errorText(error, 'Tệp không hợp lệ.')); }
   };
 
-  const importPdf = async () => {
+  const importPdf = async (targetPeriod = period) => {
     if (!schedule || busy || pdfReading) return;
     try {
       const result = await DocumentPicker.getDocumentAsync({ type: ['application/pdf', '.pdf'], copyToCacheDirectory: true });
       if (result.canceled || !result.assets?.[0]?.uri) return;
       setPdfReading(true);
       const asset = result.assets[0];
-      const parsed = await readRosterPdfFile(asset.uri, asset.name || 'lich-ca.pdf', period);
+      const parsed = await readRosterPdfFile(asset.uri, asset.name || 'lich-ca.pdf', targetPeriod);
       const periodError = validatePdfPeriod(parsed.periodStart, parsed.headerDayNumbers);
       const errors = [...parsed.errors];
       if (periodError) errors.push(periodError);
@@ -591,7 +592,7 @@ function AppContent() {
   return <ScreenTransition direction="forward"><View style={[s.safe, visualStyles.dashboardSafe]}><StatusBar barStyle="dark-content" /><View style={{ flex: 1, paddingTop: Platform.OS === 'ios' ? insets.top : 0, paddingLeft: insets.left, paddingRight: insets.right }}><ScrollView contentInsetAdjustmentBehavior="never" scrollIndicatorInsets={{ bottom: insets.bottom }} contentContainerStyle={[s.dashboard, visualStyles.dashboardContent, { paddingBottom: Math.max(28, insets.bottom + 20) }]} keyboardShouldPersistTaps="handled">
     <FadeIn><View style={[s.top, visualStyles.top]}><View style={dateMenuStyles.headingBlock}><Text style={s.kicker}>QUẢN TRỊ LỊCH CA</Text><Text style={[s.title, visualStyles.title]}>Nhân sự</Text><Text style={dateMenuStyles.todayText}>Hôm nay · {todayLabel}</Text></View><View style={faceIdStyles.topActions}><AnimatedPressable style={[s.iconBtn, visualStyles.settingsButton]} onPress={openFaceIdSettings} disabled={busy}><Ionicons name="settings-outline" size={20} color="#24364B" /></AnimatedPressable><AnimatedPressable style={[s.iconBtn, visualStyles.logoutButton]} onPress={() => Alert.alert('Đăng xuất', 'Bạn muốn đăng xuất khỏi thiết bị này?', [{ text: 'Hủy', style: 'cancel' }, { text: 'Đăng xuất', style: 'destructive', onPress: logout }])}><Ionicons name="log-out-outline" size={20} color="#24364B" /></AnimatedPressable></View></View></FadeIn>
     <FadeIn key={period} delay={60}><View style={[s.periodCard, visualStyles.periodCard]}><View style={s.periodHead}><View><Text style={s.cardKicker}>KỲ LỊCH ĐANG XEM</Text><Text style={s.periodText}>{prettyPeriod(period)}</Text></View><AnimatedPressable style={[s.periodArrow, visualStyles.periodArrow]} onPress={() => { const next = nextPeriod(period); Alert.alert('Chuyển kỳ lịch', `Tạo kỳ tiếp theo ${prettyPeriod(next)} với các ca trống?`, [{ text: 'Hủy', style: 'cancel' }, { text: 'Tạo kỳ trống', onPress: async () => { const ok = await save(blankRoster(schedule.roster, next), next); if (ok) setPeriod(next); } }]); }}><Ionicons name="chevron-forward" size={18} color="white" /></AnimatedPressable></View><Text style={s.periodHint}>{schedule.roster.length} nhân viên · {dateHeaders(period).length} ngày</Text></View></FadeIn>
-    <View style={dateMenuStyles.toolsWrap}><Pressable style={dateMenuStyles.toolsToggle} onPress={() => setToolMenuVisible(visible => !visible)} accessibilityRole="button" accessibilityLabel={toolMenuVisible ? 'Ẩn công cụ' : 'Mở công cụ'} accessibilityState={{ expanded: toolMenuVisible }}><Ionicons name="options-outline" size={17} color="#24364B"/><Text style={dateMenuStyles.toolsToggleText}>Công cụ</Text><RotatingChevron expanded={toolMenuVisible} color="#708096"/></Pressable><AnimatedCollapsible visible={toolMenuVisible}><View style={[s.actions, visualStyles.actions]}><AnimatedPressable style={[s.action, visualStyles.action]} onPress={importExcel}><Ionicons name="cloud-upload-outline" size={18} color="#24364B"/><Text style={s.actionText}>Nhập Excel</Text></AnimatedPressable><AnimatedPressable style={[s.action, visualStyles.action]} onPress={importPdf} disabled={pdfReading}><Ionicons name="document-text-outline" size={18} color="#24364B"/><Text style={s.actionText}>{pdfReading ? 'Đang đọc PDF…' : 'Nhập PDF'}</Text></AnimatedPressable><AnimatedPressable style={[s.action, visualStyles.action]} onPress={template}><Ionicons name="document-outline" size={18} color="#24364B"/><Text style={s.actionText}>Mẫu kỳ mới</Text></AnimatedPressable><AnimatedPressable style={[s.action, visualStyles.action]} onPress={() => exportWorkbook(schedule.roster, period, `lich-ca-${period}.xlsx`)}><Ionicons name="download-outline" size={18} color="#24364B"/><Text style={s.actionText}>Xuất Excel</Text></AnimatedPressable></View></AnimatedCollapsible></View>
+    <View style={dateMenuStyles.toolsWrap}><Pressable style={dateMenuStyles.toolsToggle} onPress={() => setToolMenuVisible(visible => !visible)} accessibilityRole="button" accessibilityLabel={toolMenuVisible ? 'Ẩn công cụ' : 'Mở công cụ'} accessibilityState={{ expanded: toolMenuVisible }}><Ionicons name="options-outline" size={17} color="#24364B"/><Text style={dateMenuStyles.toolsToggleText}>Công cụ</Text><RotatingChevron expanded={toolMenuVisible} color="#708096"/></Pressable><AnimatedCollapsible visible={toolMenuVisible}><View style={[s.actions, visualStyles.actions]}><AnimatedPressable style={[s.action, visualStyles.action]} onPress={importExcel}><Ionicons name="cloud-upload-outline" size={18} color="#24364B"/><Text style={s.actionText}>Nhập Excel kỳ này</Text></AnimatedPressable><AnimatedPressable style={[s.action, visualStyles.action]} onPress={() => importExcel(nextPeriod(period))}><Ionicons name="calendar-outline" size={18} color="#24364B"/><Text style={s.actionText}>Nhập Excel tháng sau</Text></AnimatedPressable><AnimatedPressable style={[s.action, visualStyles.action]} onPress={importPdf} disabled={pdfReading}><Ionicons name="document-text-outline" size={18} color="#24364B"/><Text style={s.actionText}>{pdfReading ? 'Đang đọc PDF…' : 'Nhập PDF kỳ này'}</Text></AnimatedPressable><AnimatedPressable style={[s.action, visualStyles.action]} onPress={() => importPdf(nextPeriod(period))} disabled={pdfReading}><Ionicons name="calendar-outline" size={18} color="#24364B"/><Text style={s.actionText}>{pdfReading ? 'Đang đọc PDF…' : 'Nhập PDF tháng sau'}</Text></AnimatedPressable><AnimatedPressable style={[s.action, visualStyles.action]} onPress={template}><Ionicons name="document-outline" size={18} color="#24364B"/><Text style={s.actionText}>Mẫu kỳ mới</Text></AnimatedPressable><AnimatedPressable style={[s.action, visualStyles.action]} onPress={() => exportWorkbook(schedule.roster, period, `lich-ca-${period}.xlsx`)}><Ionicons name="download-outline" size={18} color="#24364B"/><Text style={s.actionText}>Xuất Excel</Text></AnimatedPressable></View></AnimatedCollapsible></View>
     <View style={shiftSummaryStyles.section}>
       <View style={shiftSummaryStyles.headingRow}><Text style={shiftSummaryStyles.heading}>CA LÀM TRONG NGÀY</Text><Text style={shiftSummaryStyles.dateLabel}>{selectedDate ? `${selectedDate.slice(8, 10)}/${selectedDate.slice(5, 7)}/${selectedDate.slice(0, 4)}` : ''}</Text></View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={shiftSummaryStyles.dateStrip}>
