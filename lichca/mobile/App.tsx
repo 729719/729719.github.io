@@ -356,8 +356,9 @@ function AppContent() {
       if (activePeriod > period) loadSchedule(token).catch(() => undefined);
     };
     const subscription = AppState.addEventListener('change', state => { if (state === 'active') syncCurrentPeriod(); });
+    const timer = setInterval(syncCurrentPeriod, 60_000);
     syncCurrentPeriod();
-    return () => subscription.remove();
+    return () => { subscription.remove(); clearInterval(timer); };
   }, [loadSchedule, period, schedule, token]);
 
   useEffect(() => {

@@ -158,6 +158,38 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
+    if (!sessionToken || !readyRoster) return;
+    let active = true;
+    const refreshSchedule = async () => {
+      if (document.visibilityState === "hidden") return;
+      try {
+        const response = await fetch(apiUrl("/api/schedule"), { headers: { Authorization: `Bearer ${sessionToken}` } });
+        if (!response.ok) return;
+        const data = await response.json() as ScheduleState;
+        if (!active) return;
+        if (dirty) {
+          setStatus("Có cập nhật lịch mới · hoàn tất thay đổi hiện tại để đồng bộ");
+          return;
+        }
+        setRoster(data.roster);
+        setPeriodStart(data.periodStart || seedPeriod);
+        setStatus("Đã tự động đồng bộ");
+      } catch {
+        // Giữ dữ liệu đang xem nếu một lần polling bị gián đoạn.
+      }
+    };
+    const onVisibilityChange = () => { if (document.visibilityState === "visible") void refreshSchedule(); };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    const timer = window.setInterval(() => { void refreshSchedule(); }, 60_000);
+    void refreshSchedule();
+    return () => {
+      active = false;
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.clearInterval(timer);
+    };
+  }, [dirty, readyRoster, sessionToken]);
+
+  useEffect(() => {
     if (authLoading) {
       setLoadingPhase("visible");
       return;
