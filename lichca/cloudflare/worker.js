@@ -6,7 +6,7 @@ const SESSION_TTL_SECONDS = 30 * 24 * 60 * 60;
 const LOGIN_WINDOW_SECONDS = 15 * 60;
 const MAX_LOGIN_ATTEMPTS = 10;
 const MAX_BODY_BYTES = 2_000_000;
-const VALID_SHIFTS = new Set(["", "0600_9", "0830_9", "1400_9", "2200_9", "RDO", "PH", "AL", "BD", "TIL", "TIL/AL"]);
+const VALID_SHIFTS = new Set(["", "0600_9", "0830_9", "1400_9", "2200_9", "RDO", "PH", "AL", "AL/TIL", "BD", "SL", "TIL", "TIL/AL"]);
 const isValidShift = (value) => VALID_SHIFTS.has(value) || /^(?:[01]\d|2[0-3])[0-5]\d_\d+$/.test(value);
 const encoder = new TextEncoder();
 

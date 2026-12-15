@@ -27,7 +27,9 @@ const VALID_SHIFTS = new Set([
   "RDO",
   "PH",
   "AL",
+  "AL/TIL",
   "BD",
+  "SL",
   "TIL",
   "TIL/AL",
 ]);

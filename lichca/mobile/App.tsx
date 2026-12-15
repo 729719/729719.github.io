@@ -17,7 +17,7 @@ const TOKEN_KEY = 'lichca-manager-token';
 const FACE_ID_ENABLED_KEY = 'lichca-face-id-enabled';
 const FACE_ID_TOKEN_KEY = 'lichca-face-id-token';
 const EMPLOYEE_CODE_KEY = 'lichca-employee-code';
-const CODES = ['', '0600_9', '0830_9', '0830_10', '1100_9', '1200_9', '1400_9', '2200_9', 'RDO', 'PH', 'AL', 'BD', 'TIL', 'TIL/AL'];
+const CODES = ['', '0600_9', '0830_9', '0830_10', '1100_9', '1200_9', '1400_9', '2200_9', 'RDO', 'PH', 'AL', 'AL/TIL', 'BD', 'SL', 'TIL', 'TIL/AL'];
 const isSupportedShift = (code: string) => CODES.includes(code) || /^(?:[01]\d|2[0-3])[0-5]\d_\d+$/.test(code);
 const SHIFT_GROUPS = [
   { code: '0600_9', title: 'Ca sáng', time: '06:00', color: '#dff2e8' },
