@@ -1,0 +1,21 @@
+.app-shell .topbar{animation:dashboard-top-in .42s .02s cubic-bezier(.22,.8,.24,1) both}
+.app-shell .side-nav{animation:dashboard-side-in .46s .04s cubic-bezier(.22,.8,.24,1) both}
+.app-shell .period-page-heading{animation:dashboard-rise-in .42s .07s cubic-bezier(.22,.8,.24,1) both}
+.app-shell .month-calendar-card{animation:dashboard-card-in .46s .11s cubic-bezier(.22,.8,.24,1) both}
+.app-shell .selected-day-row{animation:dashboard-rise-in .38s .15s cubic-bezier(.22,.8,.24,1) both}
+.app-shell .summary-grid>.summary-card:first-child{animation:dashboard-card-in .42s .18s cubic-bezier(.22,.8,.24,1) both}
+.app-shell .summary-grid>.summary-card:nth-child(2){animation:dashboard-card-in .42s .23s cubic-bezier(.22,.8,.24,1) both}
+.app-shell .daily-shift-section{animation:dashboard-rise-in .44s .26s cubic-bezier(.22,.8,.24,1) both}
+.app-shell .roster-card{animation:dashboard-rise-in .44s .31s cubic-bezier(.22,.8,.24,1) both}
+.app-shell .excel-toolbar{animation:dashboard-card-in .42s .12s cubic-bezier(.22,.8,.24,1) both}
+.app-shell .excel-help,.app-shell .source-warning{animation:dashboard-rise-in .38s .18s cubic-bezier(.22,.8,.24,1) both}
+.app-shell .manage-controls{animation:dashboard-rise-in .4s .22s cubic-bezier(.22,.8,.24,1) both}
+.app-shell .sheet-wrap{animation:dashboard-card-in .46s .27s cubic-bezier(.22,.8,.24,1) both}
+.app-shell .page-footer{animation:dashboard-rise-in .36s .35s cubic-bezier(.22,.8,.24,1) both}
+@keyframes dashboard-top-in{from{opacity:0;transform:translateY(-9px)}to{opacity:1;transform:translateY(0)}}
+@keyframes dashboard-side-in{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:translateX(0)}}
+@keyframes dashboard-rise-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes dashboard-card-in{from{opacity:0;transform:translateY(12px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:760px){.app-shell .side-nav{animation:dashboard-mobile-nav-in .4s .04s cubic-bezier(.22,.8,.24,1) both}}
+@keyframes dashboard-mobile-nav-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.app-shell .topbar,.app-shell .side-nav,.app-shell .period-page-heading,.app-shell .month-calendar-card,.app-shell .selected-day-row,.app-shell .summary-grid>.summary-card,.app-shell .daily-shift-section,.app-shell .roster-card,.app-shell .excel-toolbar,.app-shell .excel-help,.app-shell .source-warning,.app-shell .manage-controls,.app-shell .sheet-wrap,.app-shell .page-footer{animation:none!important;opacity:1!important;transform:none!important}}
