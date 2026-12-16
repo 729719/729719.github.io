@@ -347,3 +347,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:#111
 @media(prefers-reduced-motion:reduce){
   .app-shell .topbar,.app-shell .side-nav{transition:none!important}
 }
+
+
+/* Match the previous-cycle label to the KỲ SAU period pill. */
+.month-calendar-nav button.month-calendar-prev{width:auto;min-width:max-content;display:inline-flex;align-items:center;gap:4px;padding:0 8px;background:#eaf4ff;border-color:#d9e9fb;color:#0969da;font-size:8px;font-weight:700;white-space:nowrap}.month-calendar-nav button.month-calendar-prev:hover:not(:disabled){background:#d9e9fb;border-color:#c7dcf7;color:#075bbb;transform:translateY(-1px)}.month-calendar-nav button.month-calendar-prev:disabled{background:#f7f9fc;border-color:#e5eaf0;color:#9aa9b5;opacity:.6}
+@media(max-width:760px){.month-calendar-nav button.month-calendar-prev{padding:0 6px;gap:3px}.month-calendar-nav button.month-calendar-prev span{font-size:7px}}

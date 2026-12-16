@@ -79,7 +79,7 @@ export default function MonthlyLunarCalendar({ days, shifts, selectedDate, onSel
         </div>
       </div>
       <div className="month-calendar-nav">
-        <button type="button" aria-label="Tháng trước" title="Tháng trước" disabled={!canNavigate(-1)} onClick={() => changeMonth(-1)}><ChevronLeft size={18} /></button>
+        <button type="button" className="month-calendar-prev" aria-label="Kỳ trước" title="Kỳ trước" disabled={!canNavigate(-1)} onClick={() => changeMonth(-1)}><ChevronLeft size={18} /><span>KỲ TRƯỚC</span></button>
         <button type="button" aria-label="Tháng sau" title="Tháng sau" disabled={!canNavigate(1)} onClick={() => changeMonth(1)}><ChevronRight size={18} /></button>
       </div>
     </div>
