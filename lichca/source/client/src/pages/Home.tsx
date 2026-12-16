@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDownToLine, CalendarDays, Check, ChevronDown, ChevronRight, Cloud, FileSpreadsheet, KeyRound, LoaderCircle, LogOut, Search, Upload, Users } from "lucide-react";
+import { ArrowDownToLine, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Cloud, FileSpreadsheet, KeyRound, LoaderCircle, LogOut, Search, Upload, Users } from "lucide-react";
 import MonthlyLunarCalendar from "@/components/MonthlyLunarCalendar";
 import PdfRosterPreview from "@/components/PdfRosterPreview";
 import { apiUrl } from "@/lib/api-base";
@@ -29,6 +29,7 @@ const deptName = (v: string) => deptNames[v] ?? v;
 const toIso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const dayList = (start: string) => { const d = new Date(`${start}T12:00:00`); const end = new Date(d); end.setMonth(d.getMonth() + 1); end.setDate(20); const count = Math.round((end.getTime() - d.getTime()) / 86400000) + 1; return Array.from({ length: count }, (_, i) => { const x = new Date(d); x.setDate(d.getDate() + i); return x; }); };
 const nextPeriodStart = (start: string) => { const d = new Date(`${start}T12:00:00`); d.setMonth(d.getMonth() + 1); return toIso(new Date(d.getFullYear(), d.getMonth(), 21, 12)); };
+const previousPeriodStart = (start: string) => { const d = new Date(`${start}T12:00:00`); return toIso(new Date(d.getFullYear(), d.getMonth() - 1, 21, 12)); };
 const fmtDay = (d: Date) => new Intl.DateTimeFormat("vi-VN", { weekday: "short" }).format(d).replace("Th ", "T");
 const fmtDate = (d: Date) => `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`;
 const periodLabel = (days: Date[]) => `${fmtDate(days[0])} – ${fmtDate(days[days.length - 1])}/${days[days.length - 1].getFullYear()}`;
@@ -43,6 +44,7 @@ export default function Home() {
   const [roster, setRoster] = useState<Person[]>([]);
   const [periodStart, setPeriodStart] = useState(seedPeriod);
   const [viewingNextPeriod, setViewingNextPeriod] = useState(false);
+  const currentPeriodStartRef = useRef(seedPeriod);
   const [readyRoster, setReadyRoster] = useState(false);
   const initialToken = useRef(sessionStorage.getItem("ca-session-token") ?? "");
   const [sessionToken, setSessionToken] = useState(initialToken.current);
@@ -81,6 +83,8 @@ export default function Home() {
   const activeDate = days[dateIndex] ?? days[0];
   const departments = useMemo(() => [...new Set(roster.map(p => p.department))], [roster]);
   const finishAuthLoading = () => setAuthLoading(false);
+
+  useEffect(() => { if (!viewingNextPeriod) currentPeriodStartRef.current = periodStart; }, [periodStart, viewingNextPeriod]);
 
   useEffect(() => {
     if (!signedIn || !window.matchMedia("(max-width: 760px)").matches) {
@@ -302,6 +306,25 @@ export default function Home() {
     }
   };
 
+  const viewPreviousPeriod = async () => {
+    if (!sessionToken || dirty || !viewingNextPeriod) return;
+    const targetPeriod = previousPeriodStart(periodStart);
+    const isCurrentPeriod = targetPeriod === currentPeriodStartRef.current;
+    const query = isCurrentPeriod ? "" : `?periodStart=${encodeURIComponent(targetPeriod)}`;
+    try {
+      const response = await fetch(apiUrl(`/api/schedule${query}`), { headers: { Authorization: `Bearer ${sessionToken}` } });
+      if (!response.ok) throw new Error("Không thể tải kỳ trước.");
+      const data = await response.json() as ScheduleState;
+      setRoster(data.roster);
+      setPeriodStart(data.periodStart || targetPeriod);
+      setSelectedDate(data.periodStart || targetPeriod);
+      setViewingNextPeriod(!isCurrentPeriod);
+      setStatus(isCurrentPeriod ? "Đã trở về kỳ hiện tại" : "Đã mở kỳ trước");
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : "Không thể mở kỳ trước.");
+    }
+  };
+
   const writeWorkbook = async (targetRoster: Person[], targetPeriodStart: string) => {
     const XLSX = await import("xlsx");
     const targetDays = dayList(targetPeriodStart);
@@ -391,7 +414,7 @@ export default function Home() {
         <aside className="side-nav"><p className="nav-label">KHÔNG GIAN LÀM VIỆC</p><button className={`nav-item ${view === "schedule" ? "active" : ""}`} onClick={() => setView("schedule")}><CalendarDays size={18} />Lịch tháng</button>{role === "manager" && <button className={`nav-item ${view === "manage" ? "active" : ""}`} onClick={() => setView("manage")}><FileSpreadsheet size={18} />Quản lý & Excel<span className="nav-count">{roster.length}</span></button>}<div className="nav-footer"><div className="period-mini"><span>KỲ LỊCH HIỆN TẠI</span><b>{periodLabel(days)}</b><small>{days.length} ngày · 21 → 20</small></div><div className="private-note"><Cloud size={15} /> Dữ liệu được lưu tự động</div></div></aside>
       <main className="content">
         <div className={`view-panel view-panel-${view}`} key={view}>
-        <div className="page-heading period-page-heading"><div><div className="breadcrumbs">BẢNG ĐIỀU PHỐI <span>/</span> {view === "schedule" ? "LỊCH CA" : "QUẢN LÝ LỊCH"}</div><h1>{view === "schedule" ? "Lịch ca làm việc" : "Quản lý lịch ca"}</h1><p>{view === "schedule" ? "Chọn một ngày để xem ca của bạn và đồng đội." : "Chỉnh từng ô ca, hoặc nhập/xuất lịch bằng Excel."}</p></div><div className="period-selector"><span className="calendar-icon"><CalendarDays size={16} /></span><div><small>KỲ LỊCH</small><b>{periodLabel(days)}</b></div><ChevronDown size={16} />{(role === "manager" || !viewingNextPeriod) && <button type="button" className="period-next-tab" onClick={() => void viewNextPeriod()} disabled={dirty} title="Mở kỳ sau" aria-label={`Mở kỳ sau ${periodLabel(dayList(nextPeriodStart(periodStart)))}`}><ChevronRight size={15} /><span>KỲ SAU</span></button>}</div></div>
+        <div className="page-heading period-page-heading"><div><div className="breadcrumbs">BẢNG ĐIỀU PHỐI <span>/</span> {view === "schedule" ? "LỊCH CA" : "QUẢN LÝ LỊCH"}</div><h1>{view === "schedule" ? "Lịch ca làm việc" : "Quản lý lịch ca"}</h1><p>{view === "schedule" ? "Chọn một ngày để xem ca của bạn và đồng đội." : "Chỉnh từng ô ca, hoặc nhập/xuất lịch bằng Excel."}</p></div><div className="period-selector"><span className="calendar-icon"><CalendarDays size={16} /></span><div className="period-selector-copy"><small>KỲ LỊCH</small><b>{periodLabel(days)}</b></div><ChevronDown size={16} /><div className="period-nav-group" aria-label="Điều hướng kỳ lịch"><button type="button" className="period-nav-button" onClick={() => void viewPreviousPeriod()} disabled={dirty || !viewingNextPeriod} title="Mở kỳ trước" aria-label={`Mở kỳ trước ${periodLabel(dayList(previousPeriodStart(periodStart)))}`}><ChevronLeft size={14} /><span>KỲ TRƯỚC</span></button><button type="button" className="period-nav-button" onClick={() => void viewNextPeriod()} disabled={dirty || (role !== "manager" && viewingNextPeriod)} title="Mở kỳ sau" aria-label={`Mở kỳ sau ${periodLabel(dayList(nextPeriodStart(periodStart)))}`}><ChevronRight size={14} /><span>KỲ SAU</span></button></div></div></div>
         {view === "schedule" || role !== "manager" ? <>
           <MonthlyLunarCalendar days={days} shifts={employee.shifts} selectedDate={selectedDate} onSelectDate={setSelectedDate} />
           <div className="selected-day-row"><div><span className="selected-date-dot" />{activeDate.toLocaleDateString("vi-VN", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</div><span className="today-tag">KỲ {periodLabel(days)}</span></div>
