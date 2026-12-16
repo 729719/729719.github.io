@@ -1,0 +1,10 @@
+.login-card{perspective:1100px}
+.login-form-panel{transform-origin:center;backface-visibility:hidden;animation:auth-mode-flip-in .46s cubic-bezier(.2,.78,.22,1) both}
+.login-form-panel.manager-mode-panel{animation-name:auth-mode-flip-in-reverse}
+@keyframes auth-mode-flip-in{from{opacity:0;transform:rotateY(-17deg) translateX(-7px);filter:blur(1px)}to{opacity:1;transform:rotateY(0) translateX(0);filter:blur(0)}}
+@keyframes auth-mode-flip-in-reverse{from{opacity:0;transform:rotateY(17deg) translateX(7px);filter:blur(1px)}to{opacity:1;transform:rotateY(0) translateX(0);filter:blur(0)}}
+.password-toggle{width:30px;height:30px;flex:none;display:grid;place-items:center;padding:0;border:0;border-radius:7px;background:transparent;color:#8794a2;transition:color .18s ease,background-color .18s ease,transform .18s ease}
+.password-toggle:hover:not(:disabled){color:#0969da;background:#eaf4ff;transform:scale(1.06)}
+.password-toggle:disabled{opacity:.6;cursor:wait}
+.password-toggle:focus-visible{outline:2px solid #0081f277;outline-offset:1px}
+@media(prefers-reduced-motion:reduce){.login-form-panel{animation:none!important;transform:none!important;filter:none!important}.password-toggle{transition:none!important}}

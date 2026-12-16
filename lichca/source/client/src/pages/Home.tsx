@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDownToLine, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Cloud, FileSpreadsheet, KeyRound, LoaderCircle, LogOut, Search, Upload, Users } from "lucide-react";
+import { ArrowDownToLine, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Cloud, Eye, EyeOff, FileSpreadsheet, KeyRound, LoaderCircle, LogOut, Search, Upload, Users } from "lucide-react";
 import MonthlyLunarCalendar from "@/components/MonthlyLunarCalendar";
 import PdfRosterPreview from "@/components/PdfRosterPreview";
 import { apiUrl } from "@/lib/api-base";
@@ -56,6 +56,7 @@ export default function Home() {
   const [loginCode, setLoginCode] = useState("");
   const [managerCode, setManagerCode] = useState("");
   const [managerMode, setManagerMode] = useState(false);
+  const [showManagerCode, setShowManagerCode] = useState(false);
   const [loginError, setLoginError] = useState("");
   const [loginLoading, setLoginLoading] = useState(false);
   const [showWelcomeNotice, setShowWelcomeNotice] = useState(() => !localStorage.getItem(guestWelcomeNoticeKey));
@@ -421,14 +422,16 @@ export default function Home() {
       <div className="login-brand-row"><div className="brand-mark" aria-hidden="true"><CalendarDays size={22} strokeWidth={2.2} /></div></div>
       <h1 id="login-title">Lịch ca</h1>
       <p className="login-copy">Đăng nhập để xem lịch làm việc của bạn.</p>
-      <form onSubmit={login}>
-        <label htmlFor="employee-code">Mã nhân viên</label>
-        <div className="input-wrap"><Users size={18} /><input id="employee-code" required disabled={loginLoading} value={loginCode} onChange={e => setLoginCode(e.target.value)} inputMode="numeric" autoComplete="username" placeholder="Nhập mã nhân viên" /></div>
-        {managerMode && <><label className="manager-code-label" htmlFor="manager-code">Mã quản trị</label><div className="input-wrap"><KeyRound size={18} /><input id="manager-code" type="password" required disabled={loginLoading} value={managerCode} onChange={e => setManagerCode(e.target.value)} autoComplete="current-password" placeholder="Nhập mã quản trị" /></div></>}
-        {loginError && <p className="form-error" role="alert">{loginError}</p>}
-        <button className="primary-button full-button" type="submit" disabled={loginLoading} aria-busy={loginLoading}>{loginLoading ? <><LoaderCircle className="loading-spinner" size={16} />Đang xác thực…</> : managerMode ? "Đăng nhập quản lý" : "Đăng nhập"}</button>
-      </form>
-      <button type="button" className="manager-mode-toggle" aria-pressed={managerMode} disabled={loginLoading} onClick={() => { setManagerMode(value => !value); setManagerCode(""); setLoginError(""); }}><KeyRound size={14} />{managerMode ? "Quay lại đăng nhập nhân viên" : "Đăng nhập quản lý"}</button>
+      <div key={managerMode ? "manager" : "employee"} className={`login-form-panel ${managerMode ? "manager-mode-panel" : "employee-mode-panel"}`}>
+        <form onSubmit={login}>
+          <label htmlFor="employee-code">Mã nhân viên</label>
+          <div className="input-wrap"><Users size={18} /><input id="employee-code" required disabled={loginLoading} value={loginCode} onChange={e => setLoginCode(e.target.value)} inputMode="numeric" autoComplete="username" placeholder="Nhập mã nhân viên" /></div>
+          {managerMode && <><label className="manager-code-label" htmlFor="manager-code">Mã quản trị</label><div className="input-wrap"><KeyRound size={18} /><input id="manager-code" type={showManagerCode ? "text" : "password"} required disabled={loginLoading} value={managerCode} onChange={e => setManagerCode(e.target.value)} autoComplete="current-password" placeholder="Nhập mã quản trị" /><button type="button" className="password-toggle" aria-label={showManagerCode ? "Ẩn mã quản trị" : "Hiện mã quản trị"} aria-pressed={showManagerCode} disabled={loginLoading} onClick={() => setShowManagerCode(value => !value)}>{showManagerCode ? <EyeOff size={17} /> : <Eye size={17} />}</button></div></>}
+          {loginError && <p className="form-error" role="alert">{loginError}</p>}
+          <button className="primary-button full-button" type="submit" disabled={loginLoading} aria-busy={loginLoading}>{loginLoading ? <><LoaderCircle className="loading-spinner" size={16} />Đang xác thực…</> : managerMode ? "Đăng nhập quản lý" : "Đăng nhập"}</button>
+        </form>
+        <button type="button" className="manager-mode-toggle" aria-pressed={managerMode} disabled={loginLoading} onClick={() => { setManagerMode(value => !value); setManagerCode(""); setShowManagerCode(false); setLoginError(""); }}><KeyRound size={14} />{managerMode ? "Quay lại đăng nhập nhân viên" : "Đăng nhập quản lý"}</button>
+      </div>
       <div className="login-period"><span className="status-dot" aria-hidden="true" /><span>Kỳ hiện tại</span><b>{periodLabel(days)}</b></div>
     </section>
   </main>;
