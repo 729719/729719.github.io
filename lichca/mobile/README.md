@@ -29,11 +29,11 @@ The manager can upload the next 21-to-20 schedule before the current period ends
 
 ## Excel and PDF interchange
 
-Use `.xlsx` files, first worksheet, with one header row and one employee per following row. Required leading columns are `eid`, `name`, `department`, followed by every date column in chronological order, formatted exactly `YYYY-MM-DD`, from the 21st through the 20th. Cells under date columns contain exactly one of:
+Use `.xlsx` files, first worksheet, with one header row and one employee per following row. Required leading columns are `eid`, `name`, `department` in that order, followed by every date column in chronological order from the 21st through the 20th. Exported files use `YYYY-MM-DD`; legacy `DD/MM`, Excel date cells, and day-number headings are also accepted only when every column matches the selected cycle's exact month/day sequence. A wrong year/month, missing/extra/reordered date column, wrong identity-column order, or non-empty shift cell beyond the period is rejected before confirmation. The importer never shifts or truncates extra ca values and never converts an unsupported ca code into an empty cell.
 
 - Blank / empty string
 - `0600_9`, `0830_9`, `1400_9`, `2200_9`
-- `RDO`, `PH`, `AL`, `BD`, `TIL`, `TIL/AL`
+- `RDO`, `PH`, `AL`, `AL/TIL`, `BD`, `SL`, `TIL`, `TIL/AL`
 - Các mã ca theo giờ dạng `HHMM_số`, ví dụ `1730_9` hoặc `0600_10`
 
 The app checks the period dates, duplicate IDs, employee ID membership in the current roster, employee name match, shift length, and every shift code before enabling confirmation. An imported workbook replaces the full server roster for its period; omissions are not silently filled. Export creates the current period workbook; “Mẫu kỳ mới” creates a blank-shift workbook for the next 21-to-20 period.

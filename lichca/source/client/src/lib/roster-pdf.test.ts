@@ -9,6 +9,18 @@ import {
 const dayNumbers = [21, 22, 23, 24, 25, 26, 27, 28, 29, 30, ...Array.from({ length: 20 }, (_, index) => index + 1)];
 const centers = Array.from({ length: dayNumbers.length }, (_, index) => 121.83 + index * 10.32);
 
+function cycleDayNumbers(periodStart: string) {
+  const [year, month, day] = periodStart.split("-").map(Number);
+  const cursor = new Date(Date.UTC(year, month - 1, day));
+  const end = new Date(Date.UTC(year, month, 20));
+  const result: number[] = [];
+  while (cursor <= end) {
+    result.push(cursor.getUTCDate());
+    cursor.setUTCDate(cursor.getUTCDate() + 1);
+  }
+  return result;
+}
+
 function item(text: string, x: number, y: number, width = Math.max(1, text.length * 0.8)): PositionedTextItem {
   return { text, x, y, width };
 }
@@ -80,6 +92,18 @@ describe("PDF roster period helpers", () => {
     expect(validatePdfPeriod("2026-11-21", dayNumbers)).toBe("");
     expect(validatePdfPeriod("2026-12-21", [21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, ...Array.from({ length: 20 }, (_, index) => index + 1)])).toBe("");
     expect(validatePdfPeriod("2027-02-21", [21, 22, 23, 24, 25, 26, 27, 28, ...Array.from({ length: 20 }, (_, index) => index + 1)] )).toBe("");
+    expect(validatePdfPeriod("2028-02-21", cycleDayNumbers("2028-02-21"))).toBe("");
+    expect(validatePdfPeriod("2026-04-21", cycleDayNumbers("2026-04-21"))).toBe("");
     expect(validatePdfPeriod("2026-11-20", dayNumbers)).toContain("ngày 21");
+  });
+
+  it("rejects a missing, extra, or reordered PDF day column", () => {
+    const leapCycle = cycleDayNumbers("2028-02-21");
+    expect(leapCycle).toHaveLength(29);
+    expect(validatePdfPeriod("2028-02-21", leapCycle.slice(0, -1))).toContain("29 ngày");
+    expect(validatePdfPeriod("2028-02-21", [...leapCycle, 21])).toContain("29 ngày");
+    const reordered = [...leapCycle];
+    [reordered[2], reordered[3]] = [reordered[3], reordered[2]];
+    expect(validatePdfPeriod("2028-02-21", reordered)).toContain("không khớp");
   });
 });

@@ -9,6 +9,7 @@ import * as Notifications from 'expo-notifications';
 import * as XLSX from 'xlsx';
 import { readRosterPdfFile } from './readPdf';
 import { validatePdfPeriod } from './pdfRoster';
+import { validateExcelCycleHeaders, validateExcelIdentityHeaders } from './excelCycle';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -576,13 +577,12 @@ function AppContent() {
         Alert.alert('Tệp Excel thuộc kỳ khác', `Tệp có các cột ngày thuộc kỳ ${prettyPeriod(workbookPeriod)}, nhưng bạn đang chọn nhập kỳ ${prettyPeriod(targetPeriod)}. ${nextPeriodHint}`);
         return;
       }
-      const hasIsoDateHeaders = workbookDateHeaders.some((header: string) => /^\d{4}-\d{2}-\d{2}$/.test(header));
-      if (hasIsoDateHeaders && (workbookDateHeaders.length !== expectedDates.length || expectedDates.some((date, index) => workbookDateHeaders[index] !== date))) {
-        throw new Error(`Các cột ngày trong workbook không khớp kỳ ${prettyPeriod(targetPeriod)}. Hãy dùng đúng file mẫu của kỳ này hoặc kỳ tháng sau.`);
-      }
       const errors: string[] = [];
       const warnings: string[] = [];
-      if (rows[0].length < expectedDates.length + 3) errors.push(`Bảng cần có 3 cột thông tin và ${expectedDates.length} cột ngày của kỳ ${prettyPeriod(targetPeriod)}.`);
+      const identityHeaderError = validateExcelIdentityHeaders(rows[0].slice(0, 3));
+      if (identityHeaderError) errors.push(identityHeaderError);
+      const dateHeaderError = validateExcelCycleHeaders(rows[0].slice(3), expectedDates);
+      if (dateHeaderError) errors.push(dateHeaderError);
       const seen = new Set<string>();
       const imported: Employee[] = [];
       rows.slice(1).forEach((row, rowIndex) => {
@@ -594,6 +594,9 @@ function AppContent() {
         if (!name) { errors.push(`Dòng ${line}: thiếu tên nhân viên.`); return; }
         if (seen.has(eid)) errors.push(`Dòng ${line}: eid ${eid} bị trùng.`);
         seen.add(eid);
+        if (row.slice(3 + expectedDates.length).some((value: any) => cleanCode(value) !== '')) {
+          errors.push(`Dòng ${line}: có dữ liệu ca thừa ngoài ${expectedDates.length} cột ngày.`);
+        }
         const department = cleanCode(row[2]) || 'Other';
         const shifts = Array.from({ length: expectedDates.length }, (_, index) => cleanCode(row[index + 3]));
         if (shifts.length !== expectedDates.length) errors.push(`Dòng ${line}: số ngày ca không khớp kỳ.`);

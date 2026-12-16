@@ -6,6 +6,7 @@ import { apiUrl } from "@/lib/api-base";
 import { avatarInitial, displayName } from "@/lib/roster-name";
 import { readRosterPdfFile } from "@/lib/read-roster-pdf";
 import { validatePdfPeriod } from "@/lib/roster-pdf";
+import { validateExcelCycleHeaders, validateExcelIdentityHeaders } from "@/lib/excel-cycle";
 
 type Person = { eid: string; name: string; department: string; shifts: string[] };
 type UserRole = "employee" | "manager";
@@ -14,6 +15,7 @@ type AndroidLichCaBridge = { requestNotifications?: () => void; setRosterSchedul
 type PdfImportPreview = { fileName: string; roster: Person[]; periodStart: string; headerDayNumbers: number[]; errors: string[] };
 const seedPeriod = "2026-11-21";
 const shifts = ["", "0600_9", "0830_9", "0830_10", "1100_9", "1200_9", "1400_9", "2200_9", "RDO", "PH", "AL", "BD", "TIL", "TIL/AL"];
+const isSupportedShift = (code: string) => shifts.includes(code) || ["AL/TIL", "SL"].includes(code) || /^(?:[01]\d|2[0-3])[0-5]\d_\d+$/.test(code);
 const primaryShifts = ["0600_9", "1400_9", "2200_9", "0830_9"];
 const dailyShiftCards = [
   { code: "0600_9", title: "Ca sáng", time: "06:00–15:00" },
@@ -328,7 +330,7 @@ export default function Home() {
   const writeWorkbook = async (targetRoster: Person[], targetPeriodStart: string) => {
     const XLSX = await import("xlsx");
     const targetDays = dayList(targetPeriodStart);
-    const header = ["Mã nhân viên", "Họ và tên", "Bộ phận", ...targetDays.map(fmtDate)];
+    const header = ["Mã nhân viên", "Họ và tên", "Bộ phận", ...targetDays.map(toIso)];
     const rows = targetRoster.map(p => [p.eid, displayName(p.name), deptName(p.department), ...targetDays.map((_, i) => p.shifts[i] || "")]);
     const ws = XLSX.utils.aoa_to_sheet([header, ...rows]); ws["!cols"] = [{ wch: 17 }, { wch: 27 }, { wch: 21 }, ...targetDays.map(() => ({ wch: 13 }))];
     const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "LichCa"); XLSX.writeFile(wb, `Lich-ca-${targetPeriodStart}.xlsx`);
@@ -374,11 +376,33 @@ export default function Home() {
     try {
       const XLSX = await import("xlsx");
       const wb = XLSX.read(await file.arrayBuffer(), { type: "array" }); const ws = wb.Sheets[wb.SheetNames[0]];
+      if (!ws) throw new Error("Workbook không có trang tính đầu tiên.");
       const data = XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1, defval: "" });
-      if (data.length < 2 || data[0].length < days.length + 3) throw new Error(`Bảng cần có 3 cột thông tin và ${days.length} cột ngày của kỳ đã chọn.`);
-      const imported: Person[] = data.slice(1).filter(row => cleanCode(row[0]) && cleanCode(row[1])).map(row => {
+      if (data.length < 2) throw new Error("Workbook không có dữ liệu nhân viên.");
+      const expectedDates = days.map(toIso);
+      const identityError = validateExcelIdentityHeaders(data[0].slice(0, 3));
+      if (identityError) throw new Error(identityError);
+      const dateError = validateExcelCycleHeaders(data[0].slice(3), expectedDates);
+      if (dateError) throw new Error(dateError);
+      const imported: Person[] = [];
+      const seenIds = new Set<string>();
+      data.slice(1).forEach((row, rowIndex) => {
+        if (row.every(value => cleanCode(value) === "")) return;
+        const line = rowIndex + 2;
+        const eid = cleanCode(row[0]);
+        const name = cleanCode(row[1]);
+        if (!eid) throw new Error(`Dòng ${line}: thiếu mã nhân viên.`);
+        if (!name) throw new Error(`Dòng ${line}: thiếu họ tên.`);
+        if (seenIds.has(eid)) throw new Error(`Dòng ${line}: mã nhân viên ${eid} bị lặp.`);
+        seenIds.add(eid);
+        const extraValues = row.slice(3 + expectedDates.length).filter(value => cleanCode(value) !== "");
+        if (extraValues.length) throw new Error(`Dòng ${line}: có dữ liệu ca thừa ngoài ${expectedDates.length} cột ngày.`);
+        const rawShifts = expectedDates.map((_, index) => cleanCode(row[index + 3]));
+        for (let index = 0; index < rawShifts.length; index += 1) {
+          if (!isSupportedShift(rawShifts[index])) throw new Error(`Dòng ${line}, ngày ${expectedDates[index]}: mã ca “${rawShifts[index]}” không hợp lệ; không thể tự đổi thành ca trống.`);
+        }
         const dep = cleanCode(row[2]); const canonical = Object.entries(deptNames).find(([, label]) => label.toLowerCase() === dep.toLowerCase())?.[0] ?? dep;
-        return { eid: cleanCode(row[0]), name: cleanCode(row[1]), department: canonical || "Other", shifts: Array.from({ length: days.length }, (_, i) => { const v = cleanCode(row[i + 3]); return shifts.includes(v) ? v : ""; }) };
+        imported.push({ eid, name, department: canonical || "Other", shifts: rawShifts });
       });
       if (!imported.length) throw new Error("Không tìm thấy dòng nhân viên hợp lệ.");
       if (!imported.some(p => p.eid === signedIn)) throw new Error("Workbook cần giữ lại dòng mã nhân viên đang đăng nhập để duy trì phiên quản lý.");
