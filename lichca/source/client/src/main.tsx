@@ -14,6 +14,7 @@ import "./calendar-density.css";
 import "./magic-unified.css";
 import "./magic-vip.css";
 import "./ui-polish.css";
+import "./auth-form-motion.css";
 
 const queryClient = new QueryClient();
 

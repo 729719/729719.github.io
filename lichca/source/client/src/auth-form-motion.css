@@ -1,0 +1,22 @@
+.login-card .login-brand-row{animation:login-form-rise .48s .04s cubic-bezier(.22,.8,.24,1) both}
+.login-card h1{animation:login-form-rise .48s .08s cubic-bezier(.22,.8,.24,1) both}
+.login-card .login-copy{animation:login-form-rise .48s .12s cubic-bezier(.22,.8,.24,1) both}
+.login-card form{animation:login-form-rise .5s .17s cubic-bezier(.22,.8,.24,1) both}
+.login-card .manager-mode-toggle{animation:login-form-rise .48s .22s cubic-bezier(.22,.8,.24,1) both}
+.login-card .login-period{animation:login-form-rise .5s .27s cubic-bezier(.22,.8,.24,1) both}
+@keyframes login-form-rise{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+.login-card .input-wrap{transition:transform .22s cubic-bezier(.22,.8,.24,1),border-color .22s ease,background-color .22s ease,box-shadow .22s ease}
+.login-card .input-wrap:focus-within{transform:translateY(-1px);background:#fff;box-shadow:0 0 0 4px #11111110,0 6px 16px #1822300b}
+.login-card .input-wrap>svg{flex:none;transition:color .2s ease,transform .24s cubic-bezier(.22,.8,.24,1)}
+.login-card .input-wrap:focus-within>svg{color:#171717;transform:scale(1.08)}
+.login-card .input-wrap input{transition:color .18s ease}
+.login-card .full-button{transition:transform .2s cubic-bezier(.22,.8,.24,1),box-shadow .2s ease,background-color .2s ease}
+.login-card .full-button:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 9px 20px #00000020}
+.login-card .full-button:active:not(:disabled){transform:translateY(0) scale(.985);box-shadow:0 2px 7px #00000018}
+.login-card .manager-mode-toggle svg{transition:transform .24s cubic-bezier(.22,.8,.24,1)}
+.login-card .manager-mode-toggle:hover:not(:disabled) svg{transform:translateX(3px) rotate(-7deg)}
+.login-card .form-error{animation:login-error-in .3s cubic-bezier(.22,.8,.24,1) both}
+@keyframes login-error-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+.login-card .login-period .status-dot{box-shadow:0 0 0 0 #17171733;animation:login-status-glow 2.4s ease-out infinite}
+@keyframes login-status-glow{70%{box-shadow:0 0 0 6px #17171700}100%{box-shadow:0 0 0 0 #17171700}}
+@media(prefers-reduced-motion:reduce){.login-card .login-brand-row,.login-card h1,.login-card .login-copy,.login-card form,.login-card .manager-mode-toggle,.login-card .login-period,.login-card .form-error{animation:none!important;opacity:1!important;transform:none!important}.login-card .input-wrap,.login-card .input-wrap>svg,.login-card .input-wrap input,.login-card .full-button,.login-card .manager-mode-toggle svg{transition:none!important}.login-card .input-wrap:focus-within,.login-card .full-button:hover:not(:disabled),.login-card .full-button:active:not(:disabled){transform:none!important}.login-card .login-period .status-dot{animation:none!important;box-shadow:none!important}}
