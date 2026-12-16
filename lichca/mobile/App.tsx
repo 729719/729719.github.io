@@ -550,6 +550,19 @@ function AppContent() {
       const rows: any[][] = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
       if (rows.length < 2) throw new Error('Tệp không có dữ liệu nhân viên.');
       const expectedDates = dateHeaders(targetPeriod);
+      const workbookDateHeaders = rows[0].slice(3).map(cleanCode);
+      const workbookPeriod = workbookDateHeaders.find((header: string) => /^\d{4}-\d{2}-21$/.test(header));
+      if (workbookPeriod && workbookPeriod !== targetPeriod) {
+        const nextPeriodHint = workbookPeriod === nextPeriod(period)
+          ? 'Hãy đóng thông báo và chọn “Nhập Excel kỳ kế tiếp”.'
+          : `Hãy chọn công cụ nhập cho kỳ ${prettyPeriod(workbookPeriod)}.`;
+        Alert.alert('Tệp Excel thuộc kỳ khác', `Tệp có các cột ngày thuộc kỳ ${prettyPeriod(workbookPeriod)}, nhưng bạn đang chọn nhập kỳ ${prettyPeriod(targetPeriod)}. ${nextPeriodHint}`);
+        return;
+      }
+      const hasIsoDateHeaders = workbookDateHeaders.some((header: string) => /^\d{4}-\d{2}-\d{2}$/.test(header));
+      if (hasIsoDateHeaders && (workbookDateHeaders.length !== expectedDates.length || expectedDates.some((date, index) => workbookDateHeaders[index] !== date))) {
+        throw new Error(`Các cột ngày trong workbook không khớp kỳ ${prettyPeriod(targetPeriod)}. Hãy dùng đúng file mẫu của kỳ này hoặc kỳ tháng sau.`);
+      }
       const errors: string[] = [];
       const warnings: string[] = [];
       if (rows[0].length < expectedDates.length + 3) errors.push(`Bảng cần có 3 cột thông tin và ${expectedDates.length} cột ngày của kỳ ${prettyPeriod(targetPeriod)}.`);
@@ -621,6 +634,20 @@ function AppContent() {
     await exportWorkbook(preview.roster, preview.periodStart, `lich-ca-${preview.periodStart}.xlsx`);
   };
 
+  const runTool = (action: () => void) => {
+    setToolMenuVisible(false);
+    action();
+  };
+  const nextTargetPeriod = nextPeriod(period);
+  const toolActions = [
+    { icon: 'cloud-upload-outline', iconColor: '#2A659A', iconBackground: '#EAF3FB', title: 'Nhập Excel kỳ hiện tại', detail: prettyPeriod(period), disabled: busy, onPress: () => runTool(() => { void importExcel(period); }) },
+    { icon: 'calendar-outline', iconColor: '#5271A8', iconBackground: '#EEF1FB', title: 'Nhập Excel kỳ kế tiếp', detail: prettyPeriod(nextTargetPeriod), disabled: busy, onPress: () => runTool(() => { void importExcel(nextTargetPeriod); }) },
+    { icon: 'document-text-outline', iconColor: '#8A5DA7', iconBackground: '#F5EEFA', title: 'Nhập PDF kỳ hiện tại', detail: prettyPeriod(period), disabled: busy || pdfReading, onPress: () => runTool(() => { void importPdf(period); }) },
+    { icon: 'calendar-outline', iconColor: '#8A5DA7', iconBackground: '#F5EEFA', title: 'Nhập PDF kỳ kế tiếp', detail: prettyPeriod(nextTargetPeriod), disabled: busy || pdfReading, onPress: () => runTool(() => { void importPdf(nextTargetPeriod); }) },
+    { icon: 'document-outline', iconColor: '#3F8B72', iconBackground: '#EAF6F1', title: 'Tạo mẫu Excel kỳ mới', detail: prettyPeriod(nextTargetPeriod), disabled: busy, onPress: () => runTool(() => { void template(); }) },
+    { icon: 'download-outline', iconColor: '#B17435', iconBackground: '#FCF2E8', title: 'Xuất lịch ra Excel', detail: prettyPeriod(period), disabled: busy, onPress: () => runTool(() => { void exportWorkbook(schedule?.roster || [], period, `lich-ca-${period}.xlsx`); }) },
+  ] as const;
+
   if (loading) return <SafeAreaView style={s.center}><ActivityIndicator color="#111" size="large" /><Text style={s.loadingText}>Đang tải lịch ca…</Text></SafeAreaView>;
   if (!token || !schedule) return <ScreenTransition direction="back"><LoginScreen employeeCode={employeeCode} managerCode={managerCode} busy={busy} faceIdReady={faceIdReady} setEmployeeCode={setEmployeeCode} setManagerCode={setManagerCode} onLogin={login} onFaceId={loginWithFaceId} /></ScreenTransition>;
 
@@ -632,7 +659,42 @@ function AppContent() {
   return <ScreenTransition direction="forward"><View style={[s.safe, visualStyles.dashboardSafe]}><StatusBar barStyle="dark-content" /><View style={{ flex: 1, paddingTop: Platform.OS === 'ios' ? insets.top : 0, paddingLeft: insets.left, paddingRight: insets.right }}><ScrollView contentInsetAdjustmentBehavior="never" scrollIndicatorInsets={{ bottom: insets.bottom }} contentContainerStyle={[s.dashboard, visualStyles.dashboardContent, { paddingBottom: Math.max(28, insets.bottom + 20) }]} keyboardShouldPersistTaps="handled">
     <FadeIn><View style={[s.top, visualStyles.top]}><View style={dateMenuStyles.headingBlock}><Text style={s.kicker}>QUẢN TRỊ LỊCH CA</Text><Text style={[s.title, visualStyles.title]}>Nhân sự</Text><Text style={dateMenuStyles.todayText}>Hôm nay · {todayLabel}</Text></View><View style={faceIdStyles.topActions}><AnimatedPressable style={[s.iconBtn, visualStyles.settingsButton]} onPress={openFaceIdSettings} disabled={busy}><Ionicons name="settings-outline" size={20} color="#24364B" /></AnimatedPressable><AnimatedPressable style={[s.iconBtn, visualStyles.logoutButton]} onPress={() => Alert.alert('Đăng xuất', 'Bạn muốn đăng xuất khỏi thiết bị này?', [{ text: 'Hủy', style: 'cancel' }, { text: 'Đăng xuất', style: 'destructive', onPress: logout }])}><Ionicons name="log-out-outline" size={20} color="#24364B" /></AnimatedPressable></View></View></FadeIn>
     <FadeIn key={period} delay={60}><View style={[s.periodCard, visualStyles.periodCard]}><View style={s.periodHead}><View><Text style={s.cardKicker}>KỲ LỊCH ĐANG XEM</Text><Text style={s.periodText}>{prettyPeriod(period)}</Text></View><AnimatedPressable style={[s.periodArrow, visualStyles.periodArrow]} onPress={viewNextPeriod}><Ionicons name="chevron-forward" size={18} color="white" /></AnimatedPressable></View><Text style={s.periodHint}>{schedule.roster.length} nhân viên · {dateHeaders(period).length} ngày</Text><AnimatedPressable style={[s.nextPeriodButton, visualStyles.nextPeriodButton]} onPress={viewNextPeriod} disabled={busy}><Ionicons name="calendar-outline" size={16} color="#24364B" /><Text style={s.nextPeriodButtonText}>Xem lịch tháng tiếp theo</Text><Ionicons name="arrow-forward" size={16} color="#24364B" /></AnimatedPressable></View></FadeIn>
-    <View style={dateMenuStyles.toolsWrap}><Pressable style={dateMenuStyles.toolsToggle} onPress={() => setToolMenuVisible(visible => !visible)} accessibilityRole="button" accessibilityLabel={toolMenuVisible ? 'Ẩn công cụ' : 'Mở công cụ'} accessibilityState={{ expanded: toolMenuVisible }}><Ionicons name="options-outline" size={17} color="#24364B"/><Text style={dateMenuStyles.toolsToggleText}>Công cụ</Text><RotatingChevron expanded={toolMenuVisible} color="#708096"/></Pressable><AnimatedCollapsible visible={toolMenuVisible}><View style={[s.actions, visualStyles.actions]}><AnimatedPressable style={[s.action, visualStyles.action]} onPress={importExcel}><Ionicons name="cloud-upload-outline" size={18} color="#24364B"/><Text style={s.actionText}>Nhập Excel kỳ này</Text></AnimatedPressable><AnimatedPressable style={[s.action, visualStyles.action]} onPress={() => importExcel(nextPeriod(period))}><Ionicons name="calendar-outline" size={18} color="#24364B"/><Text style={s.actionText}>Nhập Excel tháng sau</Text></AnimatedPressable><AnimatedPressable style={[s.action, visualStyles.action]} onPress={importPdf} disabled={pdfReading}><Ionicons name="document-text-outline" size={18} color="#24364B"/><Text style={s.actionText}>{pdfReading ? 'Đang đọc PDF…' : 'Nhập PDF kỳ này'}</Text></AnimatedPressable><AnimatedPressable style={[s.action, visualStyles.action]} onPress={() => importPdf(nextPeriod(period))} disabled={pdfReading}><Ionicons name="calendar-outline" size={18} color="#24364B"/><Text style={s.actionText}>{pdfReading ? 'Đang đọc PDF…' : 'Nhập PDF tháng sau'}</Text></AnimatedPressable><AnimatedPressable style={[s.action, visualStyles.action]} onPress={template}><Ionicons name="document-outline" size={18} color="#24364B"/><Text style={s.actionText}>Mẫu kỳ mới</Text></AnimatedPressable><AnimatedPressable style={[s.action, visualStyles.action]} onPress={() => exportWorkbook(schedule.roster, period, `lich-ca-${period}.xlsx`)}><Ionicons name="download-outline" size={18} color="#24364B"/><Text style={s.actionText}>Xuất Excel</Text></AnimatedPressable></View></AnimatedCollapsible></View>
+    <View style={dateMenuStyles.toolsWrap}>
+      <Pressable
+        style={({ pressed }) => [dateMenuStyles.toolsToggle, pressed && dateMenuStyles.toolsTogglePressed]}
+        onPress={() => setToolMenuVisible(visible => !visible)}
+        accessibilityRole="button"
+        accessibilityLabel={toolMenuVisible ? 'Ẩn công cụ' : 'Mở công cụ'}
+        accessibilityState={{ expanded: toolMenuVisible }}
+      >
+        <View style={dateMenuStyles.toolsToggleIcon}><Ionicons name="options-outline" size={18} color="#29415D" /></View>
+        <View style={dateMenuStyles.toolsToggleCopy}>
+          <Text style={dateMenuStyles.toolsToggleTitle}>Công cụ</Text>
+          <Text style={dateMenuStyles.toolsToggleHint}>{toolMenuVisible ? 'Chọn thao tác bạn cần' : '6 thao tác quản lý lịch'}</Text>
+        </View>
+        <View style={dateMenuStyles.toolsToggleEnd}>
+          <Text style={dateMenuStyles.toolsToggleAction}>{toolMenuVisible ? 'Ẩn' : 'Mở'}</Text>
+          <RotatingChevron expanded={toolMenuVisible} color="#708096" />
+        </View>
+      </Pressable>
+      {toolMenuVisible && <View style={dateMenuStyles.toolsPanel}>
+        {toolActions.map((action, index) => <Pressable
+          key={action.title}
+          style={({ pressed }) => [dateMenuStyles.toolRow, index < toolActions.length - 1 && dateMenuStyles.toolRowDivider, pressed && !action.disabled && dateMenuStyles.toolRowPressed, action.disabled && dateMenuStyles.toolRowDisabled]}
+          onPress={action.onPress}
+          disabled={action.disabled}
+          accessibilityRole="button"
+          accessibilityLabel={`${action.title}, kỳ ${action.detail}`}
+        >
+          <View style={[dateMenuStyles.toolIcon, { backgroundColor: action.iconBackground }]}><Ionicons name={action.icon} size={19} color={action.iconColor} /></View>
+          <View style={dateMenuStyles.toolCopy}>
+            <Text style={dateMenuStyles.toolTitle} numberOfLines={2}>{action.title}</Text>
+            <Text style={dateMenuStyles.toolDetail} numberOfLines={1}>{action.detail}</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={17} color="#8793A1" />
+        </Pressable>)}
+      </View>}
+    </View>
     <View style={shiftSummaryStyles.section}>
       <View style={shiftSummaryStyles.headingRow}><Text style={shiftSummaryStyles.heading}>CA LÀM TRONG NGÀY</Text><Text style={shiftSummaryStyles.dateLabel}>{selectedDate ? `${selectedDate.slice(8, 10)}/${selectedDate.slice(5, 7)}/${selectedDate.slice(0, 4)}` : ''}</Text></View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={shiftSummaryStyles.dateStrip}>
@@ -703,9 +765,24 @@ const visualStyles = StyleSheet.create({
 const dateMenuStyles = StyleSheet.create({
   headingBlock: { flex: 1, paddingRight: 8 },
   todayText: { color: '#777', fontSize: 12, lineHeight: 18, marginTop: 4 },
-  toolsWrap: { marginTop: 8 },
-  toolsToggle: { minHeight: 40, marginHorizontal: 18, paddingHorizontal: 14, borderRadius: 13, backgroundColor: '#fff', borderWidth: 1, borderColor: '#E5EAF0', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, shadowColor: '#13243A', shadowOpacity: 0.035, shadowRadius: 7, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
-  toolsToggleText: { color: '#34465D', fontSize: 12, fontWeight: '700' },
+  toolsWrap: { marginTop: 10 },
+  toolsToggle: { minHeight: 62, marginHorizontal: 18, paddingHorizontal: 13, paddingVertical: 8, borderRadius: 17, backgroundColor: '#fff', borderWidth: 1, borderColor: '#E3E9F0', flexDirection: 'row', alignItems: 'center', gap: 11, shadowColor: '#13243A', shadowOpacity: 0.045, shadowRadius: 9, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
+  toolsTogglePressed: { backgroundColor: '#F7F9FC' },
+  toolsToggleIcon: { width: 40, height: 40, borderRadius: 13, backgroundColor: '#EEF3F8', alignItems: 'center', justifyContent: 'center' },
+  toolsToggleCopy: { flex: 1, minWidth: 0 },
+  toolsToggleTitle: { color: '#24364B', fontSize: 14, fontWeight: '800' },
+  toolsToggleHint: { color: '#8390A0', fontSize: 10, marginTop: 3 },
+  toolsToggleEnd: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  toolsToggleAction: { color: '#64758A', fontSize: 10, fontWeight: '700' },
+  toolsPanel: { alignSelf: 'stretch', marginHorizontal: 18, marginTop: 9, paddingHorizontal: 13, paddingVertical: 4, borderRadius: 17, backgroundColor: '#fff', borderWidth: 1, borderColor: '#E3E9F0', shadowColor: '#13243A', shadowOpacity: 0.035, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
+  toolRow: { width: '100%', minHeight: 66, flexDirection: 'row', alignItems: 'center', paddingVertical: 8, gap: 11 },
+  toolRowDivider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#E8EDF3' },
+  toolRowPressed: { opacity: 0.68 },
+  toolRowDisabled: { opacity: 0.45 },
+  toolIcon: { width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+  toolCopy: { flex: 1, minWidth: 0 },
+  toolTitle: { color: '#26384D', fontSize: 12, lineHeight: 16, fontWeight: '700' },
+  toolDetail: { color: '#8793A1', fontSize: 10, marginTop: 3 },
 });
 
 const faceIdStyles = StyleSheet.create({
