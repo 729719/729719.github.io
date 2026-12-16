@@ -9,21 +9,20 @@
 .password-toggle:focus-visible{outline:2px solid #0081f277;outline-offset:1px}
 @media(prefers-reduced-motion:reduce){.login-form-panel{animation:none!important;transform:none!important;filter:none!important}.password-toggle{transition:none!important}}
 
-/* Neumorphic 3D login surface adapted from the supplied ZIP; keep the current login hierarchy and auth flow. */
-.login-shell{position:relative;isolation:isolate;perspective:1500px;overflow:hidden;background:radial-gradient(ellipse at 50% 46%,#fbfcfe 0%,#edf1f6 62%,#e7ecf3 100%)}
-.login-shell::before,.login-shell::after{content:"";position:absolute;z-index:-1;border-radius:50%;pointer-events:none;background:linear-gradient(145deg,#f4f7fb,#e8edf4);box-shadow:12px 12px 28px #a3b1c633,-12px -12px 28px #ffffffb8;animation:auth-orb-float 7s ease-in-out infinite}
-.login-shell::before{width:158px;height:158px;left:8%;top:12%}.login-shell::after{width:104px;height:104px;right:9%;bottom:11%;animation-delay:-2.5s}
-.login-card{position:relative;z-index:1;padding:38px 32px 28px;border:1px solid #ffffffc9;border-radius:26px;background:linear-gradient(145deg,#f2f5f9,#e9edf3);box-shadow:18px 18px 42px #9eacc033,-18px -18px 42px #ffffffc9,1px 1px 0 #ffffffa8;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.2,.8,.22,1),box-shadow .35s ease}
-.login-card:hover{transform:translateY(-3px) rotateX(.5deg);box-shadow:22px 24px 48px #9eacc03d,-18px -18px 42px #ffffffc9,1px 1px 0 #ffffffa8}
-.login-card .brand-mark{border-radius:16px;background:linear-gradient(145deg,#303b49,#101820);box-shadow:7px 7px 15px #9daab833,-6px -6px 14px #ffffffc2,inset 1px 1px #ffffff36;transform:translateZ(16px)}
-.login-card h1,.login-card .login-copy,.login-card .login-period,.login-card .login-form-panel{transform:translateZ(8px)}
-.login-card .input-wrap{position:relative;overflow:hidden;border:1px solid #e7ebf1;border-radius:13px;background:#edf1f6;box-shadow:inset 5px 5px 10px #a3b1c62b,inset -5px -5px 10px #ffffffd1;transition:box-shadow .25s,border-color .25s}
-.login-card .input-wrap:focus-within{border-color:transparent;box-shadow:inset 3px 3px 8px #a3b1c62b,inset -3px -3px 8px #ffffffd1,0 0 0 2px #d8ecff,0 0 15px #5bbaff52}
-.login-card .input-wrap input{background:transparent}
-.login-card .primary-button{border-radius:12px;box-shadow:0 8px 16px #17171727,inset 0 1px #ffffff20;transition:transform .2s,box-shadow .2s}
-.login-card .primary-button:hover{transform:translateY(-2px);box-shadow:0 12px 21px #17171733,inset 0 1px #ffffff20}
-.login-card .login-period{border-radius:12px;background:#edf1f6;border-color:#ffffffbb;box-shadow:inset 2px 2px 5px #a3b1c61b,inset -2px -2px 5px #ffffffad}
+
+/* 3D motion/depth only: preserve the established Lịch ca palette and surfaces. */
+.login-shell{position:relative;isolation:isolate;perspective:1500px;overflow:hidden}
+.login-shell::before,.login-shell::after{content:"";position:absolute;z-index:-1;width:158px;height:158px;border:1px solid currentColor;border-radius:50%;pointer-events:none;opacity:.045;box-shadow:12px 12px 28px #00000014,-12px -12px 28px #ffffff70;animation:auth-orb-float 7s ease-in-out infinite}
+.login-shell::before{left:8%;top:12%}.login-shell::after{width:104px;height:104px;right:9%;bottom:11%;animation-delay:-2.5s}
+.login-card{position:relative;z-index:1;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.2,.8,.22,1),box-shadow .35s ease}
+.login-card:hover{transform:translateY(-3px) rotateX(.5deg);box-shadow:0 14px 30px #00000014}
+.login-card .brand-mark{transform:translateZ(14px)}
+.login-card h1,.login-card .login-copy,.login-card .login-period,.login-card .login-form-panel{transform:translateZ(6px)}
+.login-card .input-wrap{transition:box-shadow .25s,border-color .25s}
+.login-card .input-wrap:focus-within{box-shadow:0 0 0 3px #0000000a}
+.login-card .primary-button{transition:transform .2s,box-shadow .2s}
+.login-card .primary-button:hover{transform:translateY(-2px);box-shadow:0 8px 17px #00000020}
 .login-form-panel{transform-style:preserve-3d}
 @keyframes auth-orb-float{0%,100%{translate:0 0}50%{translate:0 -14px}}
-@media(max-width:760px){.login-shell{padding:28px 14px;min-height:100svh}.login-card{width:min(390px,100%);padding:31px 25px 25px}.login-shell::before{width:90px;height:90px;left:-32px;top:12%}.login-shell::after{width:72px;height:72px;right:-26px;bottom:14%}}
+@media(max-width:760px){.login-shell{min-height:100svh}.login-shell::before{width:90px;height:90px;left:-32px;top:12%}.login-shell::after{width:72px;height:72px;right:-26px;bottom:14%}}
 @media(prefers-reduced-motion:reduce){.login-shell::before,.login-shell::after{animation:none}.login-card,.login-card:hover{transform:none;transition:none}}
