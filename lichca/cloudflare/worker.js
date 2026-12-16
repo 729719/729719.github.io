@@ -67,6 +67,12 @@ function currentPeriodStart() {
   return `${year}-${String(month).padStart(2, "0")}-21`;
 }
 
+function nextPeriodStart(periodStart) {
+  const [year, month] = periodStart.split("-").map(Number);
+  const next = new Date(Date.UTC(year, month, 21));
+  return `${next.getUTCFullYear()}-${String(next.getUTCMonth() + 1).padStart(2, "0")}-21`;
+}
+
 async function getSchedule(env, requestedPeriod = "") {
   const periodStart = requestedPeriod || currentPeriodStart();
   const row = await env.DB.prepare("SELECT data FROM schedule_periods WHERE period_start = ? LIMIT 1").bind(periodStart).first();
@@ -232,7 +238,12 @@ export default {
         if (!session) return json({ error: "unauthorized" }, 401, origin);
         const requestedPeriod = url.searchParams.get("periodStart") || "";
         if (requestedPeriod && !validCycle(requestedPeriod)) return json({ error: "invalid_schedule" }, 400, origin);
-        if (requestedPeriod && session.role !== "manager") return json({ error: "manager_required" }, 403, origin);
+        if (requestedPeriod && session.role !== "manager") {
+          const currentPeriod = currentPeriodStart();
+          if (requestedPeriod !== currentPeriod && requestedPeriod !== nextPeriodStart(currentPeriod)) {
+            return json({ error: "period_not_available" }, 403, origin);
+          }
+        }
         const schedule = await getSchedule(env, requestedPeriod);
         if (!schedule) return json({ error: "schedule_not_configured" }, 503, origin);
         return json({ ...schedule, role: session.role }, 200, origin);

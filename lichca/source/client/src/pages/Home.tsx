@@ -42,6 +42,7 @@ const androidBridge = () => (window as Window & { AndroidLichCa?: AndroidLichCaB
 export default function Home() {
   const [roster, setRoster] = useState<Person[]>([]);
   const [periodStart, setPeriodStart] = useState(seedPeriod);
+  const [viewingNextPeriod, setViewingNextPeriod] = useState(false);
   const [readyRoster, setReadyRoster] = useState(false);
   const initialToken = useRef(sessionStorage.getItem("ca-session-token") ?? "");
   const [sessionToken, setSessionToken] = useState(initialToken.current);
@@ -150,7 +151,7 @@ export default function Home() {
     let active = true;
     fetch(apiUrl("/api/schedule"), { headers: { Authorization: `Bearer ${token}` } }).then(async r => { if (!r.ok) throw new Error("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại."); return r.json(); }).then((data: ScheduleState) => {
       if (!active) return;
-      setRoster(data.roster); setPeriodStart(data.periodStart || seedPeriod); setRole(data.role === "manager" ? "manager" : "employee"); setRosterListExpanded(false); setDirty(false); editRevision.current = 0; setEditVersion(0); setReadyRoster(true); setStatus("Đã đồng bộ"); setShowWelcomeNotice(!hasSeenWelcomeNotice(signedIn)); finishAuthLoading();
+      setRoster(data.roster); setPeriodStart(data.periodStart || seedPeriod); setViewingNextPeriod(false); setRole(data.role === "manager" ? "manager" : "employee"); setRosterListExpanded(false); setDirty(false); editRevision.current = 0; setEditVersion(0); setReadyRoster(true); setStatus("Đã đồng bộ"); setShowWelcomeNotice(!hasSeenWelcomeNotice(signedIn)); finishAuthLoading();
     }).catch(() => {
       if (!active) return;
       sessionStorage.removeItem("ca-session-token"); sessionStorage.removeItem("ca-lam-eid"); setSessionToken(""); setSignedIn(""); setRole("employee"); setLoginError("Phiên đăng nhập đã hết hạn. Vui lòng nhập lại mã nhân viên."); finishAuthLoading();
@@ -164,7 +165,8 @@ export default function Home() {
     const refreshSchedule = async () => {
       if (document.visibilityState === "hidden") return;
       try {
-        const response = await fetch(apiUrl("/api/schedule"), { headers: { Authorization: `Bearer ${sessionToken}` } });
+        const query = viewingNextPeriod ? `?periodStart=${encodeURIComponent(periodStart)}` : "";
+        const response = await fetch(apiUrl(`/api/schedule${query}`), { headers: { Authorization: `Bearer ${sessionToken}` } });
         if (!response.ok) return;
         const data = await response.json() as ScheduleState;
         if (!active) return;
@@ -173,7 +175,7 @@ export default function Home() {
           return;
         }
         setRoster(data.roster);
-        setPeriodStart(data.periodStart || seedPeriod);
+        setPeriodStart(data.periodStart || (viewingNextPeriod ? periodStart : seedPeriod));
         setStatus("Đã tự động đồng bộ");
       } catch {
         // Giữ dữ liệu đang xem nếu một lần polling bị gián đoạn.
@@ -188,7 +190,7 @@ export default function Home() {
       document.removeEventListener("visibilitychange", onVisibilityChange);
       window.clearInterval(timer);
     };
-  }, [dirty, readyRoster, sessionToken]);
+  }, [dirty, periodStart, readyRoster, sessionToken, viewingNextPeriod]);
 
   useEffect(() => {
     if (authLoading) {
@@ -258,13 +260,13 @@ export default function Home() {
       const data = result.schedule as ScheduleState;
       sessionStorage.setItem("ca-session-token", result.token); sessionStorage.setItem("ca-lam-eid", cleanCode(loginCode));
       const employeeId = cleanCode(loginCode);
-      setSessionToken(result.token); setSignedIn(employeeId); setRole(result.role === "manager" ? "manager" : "employee"); setManagerCode(""); setDirty(false); editRevision.current = 0; setEditVersion(0); setRoster(data.roster); setPeriodStart(data.periodStart || seedPeriod); setReadyRoster(true); setShowWelcomeNotice(!hasSeenWelcomeNotice(employeeId)); setStatus("Đã đồng bộ lịch"); setPostLoginIntro(true);
+      setSessionToken(result.token); setSignedIn(employeeId); setRole(result.role === "manager" ? "manager" : "employee"); setManagerCode(""); setDirty(false); editRevision.current = 0; setEditVersion(0); setRoster(data.roster); setPeriodStart(data.periodStart || seedPeriod); setViewingNextPeriod(false); setReadyRoster(true); setShowWelcomeNotice(!hasSeenWelcomeNotice(employeeId)); setStatus("Đã đồng bộ lịch"); setPostLoginIntro(true);
     } catch (error) { setLoginError(error instanceof Error ? error.message : "Không thể kết nối máy chủ."); }
     finally { setLoginLoading(false); }
   };
-  const logout = () => { sessionStorage.removeItem("ca-session-token"); sessionStorage.removeItem("ca-lam-eid"); setSessionToken(""); setSignedIn(""); setRole("employee"); setManagerCode(""); setManagerMode(false); setDirty(false); setRoster([]); setReadyRoster(false); setView("schedule"); setRosterListExpanded(false); setPostLoginIntro(false); };
+  const logout = () => { sessionStorage.removeItem("ca-session-token"); sessionStorage.removeItem("ca-lam-eid"); setSessionToken(""); setSignedIn(""); setRole("employee"); setManagerCode(""); setManagerMode(false); setDirty(false); setRoster([]); setReadyRoster(false); setViewingNextPeriod(false); setView("schedule"); setRosterListExpanded(false); setPostLoginIntro(false); };
   const viewNextPeriod = async () => {
-    if (role !== "manager" || !sessionToken || dirty) {
+    if (!sessionToken || dirty) {
       if (dirty) window.alert("Hãy chờ lịch hiện tại đồng bộ xong trước khi mở kỳ tiếp theo.");
       return;
     }
@@ -276,10 +278,16 @@ export default function Home() {
         setRoster(data.roster);
         setPeriodStart(data.periodStart || targetPeriod);
         setSelectedDate(data.periodStart || targetPeriod);
+        setViewingNextPeriod(true);
         setStatus("Đã mở kỳ tiếp theo");
         return;
       }
       if (response.status !== 503) throw new Error("Không thể tải kỳ tiếp theo.");
+      if (role !== "manager") {
+        setStatus("Kỳ sau chưa có lịch");
+        window.alert("Kỳ sau chưa có lịch. Vui lòng liên hệ quản lý để xếp lịch.");
+        return;
+      }
       if (!window.confirm(`Chưa có dữ liệu kỳ ${periodLabel(dayList(targetPeriod))}. Tạo kỳ trống để bắt đầu xếp lịch?`)) return;
       const responseBody = await fetch(apiUrl("/api/schedule"), { method: "PUT", headers: { "Content-Type": "application/json", Authorization: `Bearer ${sessionToken}` }, body: JSON.stringify({ periodStart: targetPeriod, roster: roster.map(person => ({ ...person, shifts: Array(dayList(targetPeriod).length).fill("") })) }) });
       if (!responseBody.ok) throw new Error("Không thể tạo kỳ tiếp theo.");
@@ -287,6 +295,7 @@ export default function Home() {
       setRoster(created.roster || roster.map(person => ({ ...person, shifts: Array(dayList(targetPeriod).length).fill("") })));
       setPeriodStart(targetPeriod);
       setSelectedDate(targetPeriod);
+      setViewingNextPeriod(true);
       setStatus("Đã tạo kỳ tiếp theo");
     } catch (error) {
       window.alert(error instanceof Error ? error.message : "Không thể mở kỳ tiếp theo.");
@@ -382,7 +391,7 @@ export default function Home() {
       <aside className="side-nav"><p className="nav-label">KHÔNG GIAN LÀM VIỆC</p><button className={`nav-item ${view === "schedule" ? "active" : ""}`} onClick={() => setView("schedule")}><CalendarDays size={18} />Lịch tháng</button>{role === "manager" && <button className={`nav-item ${view === "manage" ? "active" : ""}`} onClick={() => setView("manage")}><FileSpreadsheet size={18} />Quản lý & Excel<span className="nav-count">{roster.length}</span></button>}<div className="nav-footer"><div className="period-mini"><span>KỲ LỊCH HIỆN TẠI</span><b>{periodLabel(days)}</b><small>{days.length} ngày · 21 → 20</small></div><div className="private-note"><Cloud size={15} /> Dữ liệu được lưu tự động</div></div></aside>
       <main className="content">
         <div className={`view-panel view-panel-${view}`} key={view}>
-        <div className="page-heading period-page-heading"><div><div className="breadcrumbs">BẢNG ĐIỀU PHỐI <span>/</span> {view === "schedule" ? "LỊCH CA" : "QUẢN LÝ LỊCH"}</div><h1>{view === "schedule" ? "Lịch ca làm việc" : "Quản lý lịch ca"}</h1><p>{view === "schedule" ? "Chọn một ngày để xem ca của bạn và đồng đội." : "Chỉnh từng ô ca, hoặc nhập/xuất lịch bằng Excel."}</p></div><div className="period-selector"><span className="calendar-icon"><CalendarDays size={16} /></span><div><small>KỲ LỊCH</small><b>{periodLabel(days)}</b></div><ChevronDown size={16} />{role === "manager" && <button type="button" className="period-next-tab" onClick={() => void viewNextPeriod()} disabled={dirty} title="Mở kỳ lịch tháng sau" aria-label={`Mở kỳ lịch tháng sau ${periodLabel(dayList(nextPeriodStart(periodStart)))}`}><ChevronRight size={15} /><span>Tháng sau</span></button>}</div></div>
+        <div className="page-heading period-page-heading"><div><div className="breadcrumbs">BẢNG ĐIỀU PHỐI <span>/</span> {view === "schedule" ? "LỊCH CA" : "QUẢN LÝ LỊCH"}</div><h1>{view === "schedule" ? "Lịch ca làm việc" : "Quản lý lịch ca"}</h1><p>{view === "schedule" ? "Chọn một ngày để xem ca của bạn và đồng đội." : "Chỉnh từng ô ca, hoặc nhập/xuất lịch bằng Excel."}</p></div><div className="period-selector"><span className="calendar-icon"><CalendarDays size={16} /></span><div><small>KỲ LỊCH</small><b>{periodLabel(days)}</b></div><ChevronDown size={16} />{(role === "manager" || !viewingNextPeriod) && <button type="button" className="period-next-tab" onClick={() => void viewNextPeriod()} disabled={dirty} title="Mở kỳ lịch tháng sau" aria-label={`Mở kỳ lịch tháng sau ${periodLabel(dayList(nextPeriodStart(periodStart)))}`}><ChevronRight size={15} /><span>Tháng sau</span></button>}</div></div>
         {view === "schedule" || role !== "manager" ? <>
           <MonthlyLunarCalendar days={days} shifts={employee.shifts} selectedDate={selectedDate} onSelectDate={setSelectedDate} />
           <div className="selected-day-row"><div><span className="selected-date-dot" />{activeDate.toLocaleDateString("vi-VN", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</div><span className="today-tag">KỲ {periodLabel(days)}</span></div>
