@@ -17,6 +17,7 @@ import "./ui-polish.css";
 import "./auth-form-motion.css";
 import "./dashboard-entrance-motion.css";
 import "./dashboard-date-navigation.css";
+import "./input-depth.css";
 
 const queryClient = new QueryClient();
 
