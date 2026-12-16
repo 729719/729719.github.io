@@ -270,6 +270,12 @@ export default function Home() {
     } catch (error) { setLoginError(error instanceof Error ? error.message : "Không thể kết nối máy chủ."); }
     finally { setLoginLoading(false); }
   };
+  const flipCard = () => {
+    if (loginLoading) return;
+    setManagerMode(value => !value);
+    setManagerCode("");
+    setLoginError("");
+  };
   const logout = () => { sessionStorage.removeItem("ca-session-token"); sessionStorage.removeItem("ca-lam-eid"); setSessionToken(""); setSignedIn(""); setRole("employee"); setManagerCode(""); setManagerMode(false); setDirty(false); setRoster([]); setReadyRoster(false); setViewingNextPeriod(false); setView("schedule"); setRosterListExpanded(false); setPostLoginIntro(false); };
   const viewNextPeriod = async () => {
     if (!sessionToken || dirty) {
@@ -417,7 +423,7 @@ export default function Home() {
 
   if (loadingPhase !== "hidden") return <main className={`auth-loading ${loadingPhase === "exiting" ? "auth-loading-exit" : ""}`} aria-busy="true"><section className="auth-loading-card" role="status" aria-live="polite"><div className="brand-mark"><CalendarDays size={22} /></div><p>Lịch ca</p><LoaderCircle className="loading-spinner" size={18} aria-hidden="true" /></section></main>;
   if (!employee) return <main className="login-shell">
-    <section className="login-card" aria-labelledby="login-title">
+    <section id="authCard" className={`login-card ${managerMode ? "flip-to-manager" : "flip-to-employee"}`} aria-labelledby="login-title">
       <div className="login-brand-row"><div className="brand-mark" aria-hidden="true"><CalendarDays size={22} strokeWidth={2.2} /></div></div>
       <h1 id="login-title">Lịch ca</h1>
       <p className="login-copy">Đăng nhập để xem lịch làm việc của bạn.</p>
@@ -428,7 +434,7 @@ export default function Home() {
         {loginError && <p className="form-error" role="alert">{loginError}</p>}
         <button className="primary-button full-button" type="submit" disabled={loginLoading} aria-busy={loginLoading}>{loginLoading ? <><LoaderCircle className="loading-spinner" size={16} />Đang xác thực…</> : managerMode ? "Đăng nhập quản lý" : "Đăng nhập"}</button>
       </form>
-      <button type="button" className="manager-mode-toggle" aria-pressed={managerMode} disabled={loginLoading} onClick={() => { setManagerMode(value => !value); setManagerCode(""); setLoginError(""); }}><KeyRound size={14} />{managerMode ? "Quay lại đăng nhập nhân viên" : "Đăng nhập quản lý"}</button>
+      <button type="button" className="manager-mode-toggle" aria-pressed={managerMode} disabled={loginLoading} onClick={flipCard}><KeyRound size={14} />{managerMode ? "Quay lại đăng nhập nhân viên" : "Đăng nhập quản lý"}</button>
       <div className="login-period"><span className="status-dot" aria-hidden="true" /><span>Kỳ hiện tại</span><b>{periodLabel(days)}</b></div>
     </section>
   </main>;

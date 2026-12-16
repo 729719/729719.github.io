@@ -1,0 +1,7 @@
+.login-shell{perspective:1250px}
+.login-card{transform-style:preserve-3d;backface-visibility:hidden;will-change:transform,opacity}
+.login-card.flip-to-manager{animation:login-card-flip-forward .62s cubic-bezier(.22,.8,.24,1) both}
+.login-card.flip-to-employee{animation:login-card-flip-back .62s cubic-bezier(.22,.8,.24,1) both}
+@keyframes login-card-flip-forward{0%{opacity:.25;transform:rotateY(-78deg) translateX(-13px) scale(.985)}52%{opacity:.55;transform:rotateY(-78deg) translateX(-13px) scale(.985)}76%{opacity:1;transform:rotateY(7deg) translateX(2px) scale(1)}100%{opacity:1;transform:rotateY(0) translateX(0) scale(1)}}
+@keyframes login-card-flip-back{0%{opacity:.25;transform:rotateY(78deg) translateX(13px) scale(.985)}52%{opacity:.55;transform:rotateY(78deg) translateX(13px) scale(.985)}76%{opacity:1;transform:rotateY(-7deg) translateX(-2px) scale(1)}100%{opacity:1;transform:rotateY(0) translateX(0) scale(1)}}
+@media(prefers-reduced-motion:reduce){.login-card.flip-to-manager,.login-card.flip-to-employee{animation:none!important;transform:none!important;filter:none!important}}
