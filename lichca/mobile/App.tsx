@@ -59,6 +59,12 @@ const nextPeriod = (period: string) => {
   const next = new Date(parsed.year, parsed.month, 21);
   return `${next.getFullYear()}-${pad(next.getMonth() + 1)}-21`;
 };
+const previousPeriod = (period: string) => {
+  const parsed = parsePeriod(period);
+  if (!parsed) return '';
+  const previous = new Date(parsed.year, parsed.month - 2, 21);
+  return `${previous.getFullYear()}-${pad(previous.getMonth() + 1)}-21`;
+};
 const currentPeriodStart = () => {
   const now = new Date(Date.now() + 7 * 60 * 60 * 1000);
   let year = now.getUTCFullYear();
@@ -211,10 +217,10 @@ function FadeIn({ children, delay = 0, style }: PropsWithChildren<{ delay?: numb
   return <Animated.View style={[style, { opacity, transform: [{ translateY }] }]}>{children}</Animated.View>;
 }
 
-function AnimatedPressable({ children, onPress, style, disabled = false }: PropsWithChildren<{ onPress?: () => void; style?: any; disabled?: boolean }>) {
+function AnimatedPressable({ children, onPress, style, disabled = false, accessibilityRole, accessibilityLabel }: PropsWithChildren<{ onPress?: () => void; style?: any; disabled?: boolean; accessibilityRole?: React.ComponentProps<typeof Pressable>['accessibilityRole']; accessibilityLabel?: string }>) {
   const scale = useRef(new Animated.Value(1)).current;
   const animate = (toValue: number) => Animated.spring(scale, { toValue, friction: 7, tension: 180, useNativeDriver: true }).start();
-  return <Pressable disabled={disabled} onPress={onPress} onPressIn={() => animate(0.97)} onPressOut={() => animate(1)}><Animated.View style={[style, { transform: [{ scale }] }, disabled && s.disabled]}>{children}</Animated.View></Pressable>;
+  return <Pressable disabled={disabled} onPress={onPress} onPressIn={() => animate(0.97)} onPressOut={() => animate(1)} accessibilityRole={accessibilityRole} accessibilityLabel={accessibilityLabel}><Animated.View style={[style, { transform: [{ scale }] }, disabled && s.disabled]}>{children}</Animated.View></Pressable>;
 }
 
 function ScreenTransition({ direction, children }: PropsWithChildren<{ direction: 'forward' | 'back' }>) {
@@ -538,6 +544,17 @@ function AppContent() {
     ]);
   };
 
+  const viewPreviousPeriod = async () => {
+    if (!schedule || busy) return;
+    const targetPeriod = previousPeriod(period);
+    if (!targetPeriod) return;
+    try {
+      await loadSchedule(token, targetPeriod);
+    } catch (error) {
+      Alert.alert('Không thể mở kỳ trước', errorText(error, 'Vui lòng thử lại.'));
+    }
+  };
+
   const importExcel = async (targetPeriod = period) => {
     if (!schedule || busy) return;
     try {
@@ -639,6 +656,7 @@ function AppContent() {
     action();
   };
   const nextTargetPeriod = nextPeriod(period);
+  const canViewPreviousPeriod = period > currentPeriodStart();
   const toolActions = [
     { icon: 'cloud-upload-outline', iconColor: '#2A659A', iconBackground: '#EAF3FB', title: 'Nhập Excel kỳ hiện tại', detail: prettyPeriod(period), disabled: busy, onPress: () => runTool(() => { void importExcel(period); }) },
     { icon: 'calendar-outline', iconColor: '#5271A8', iconBackground: '#EEF1FB', title: 'Nhập Excel kỳ kế tiếp', detail: prettyPeriod(nextTargetPeriod), disabled: busy, onPress: () => runTool(() => { void importExcel(nextTargetPeriod); }) },
@@ -658,7 +676,7 @@ function AppContent() {
 
   return <ScreenTransition direction="forward"><View style={[s.safe, visualStyles.dashboardSafe]}><StatusBar barStyle="dark-content" /><View style={{ flex: 1, paddingTop: Platform.OS === 'ios' ? insets.top : 0, paddingLeft: insets.left, paddingRight: insets.right }}><ScrollView contentInsetAdjustmentBehavior="never" scrollIndicatorInsets={{ bottom: insets.bottom }} contentContainerStyle={[s.dashboard, visualStyles.dashboardContent, { paddingBottom: Math.max(28, insets.bottom + 20) }]} keyboardShouldPersistTaps="handled">
     <FadeIn><View style={[s.top, visualStyles.top]}><View style={dateMenuStyles.headingBlock}><Text style={s.kicker}>QUẢN TRỊ LỊCH CA</Text><Text style={[s.title, visualStyles.title]}>Nhân sự</Text><Text style={dateMenuStyles.todayText}>Hôm nay · {todayLabel}</Text></View><View style={faceIdStyles.topActions}><AnimatedPressable style={[s.iconBtn, visualStyles.settingsButton]} onPress={openFaceIdSettings} disabled={busy}><Ionicons name="settings-outline" size={20} color="#24364B" /></AnimatedPressable><AnimatedPressable style={[s.iconBtn, visualStyles.logoutButton]} onPress={() => Alert.alert('Đăng xuất', 'Bạn muốn đăng xuất khỏi thiết bị này?', [{ text: 'Hủy', style: 'cancel' }, { text: 'Đăng xuất', style: 'destructive', onPress: logout }])}><Ionicons name="log-out-outline" size={20} color="#24364B" /></AnimatedPressable></View></View></FadeIn>
-    <FadeIn key={period} delay={60}><View style={[s.periodCard, visualStyles.periodCard]}><View style={s.periodHead}><View><Text style={s.cardKicker}>KỲ LỊCH ĐANG XEM</Text><Text style={s.periodText}>{prettyPeriod(period)}</Text></View><AnimatedPressable style={[s.periodArrow, visualStyles.periodArrow]} onPress={viewNextPeriod}><Ionicons name="chevron-forward" size={18} color="white" /></AnimatedPressable></View><Text style={s.periodHint}>{schedule.roster.length} nhân viên · {dateHeaders(period).length} ngày</Text></View></FadeIn>
+    <FadeIn key={period} delay={60}><View style={[s.periodCard, visualStyles.periodCard]}><View style={s.periodHead}><View><Text style={[s.cardKicker, visualStyles.periodKicker]}>KỲ LỊCH ĐANG XEM</Text><Text style={[s.periodText, visualStyles.periodText]}>{prettyPeriod(period)}</Text></View></View><View style={visualStyles.periodNavigation}><AnimatedPressable style={[visualStyles.periodNavButton, !canViewPreviousPeriod && visualStyles.periodNavButtonDisabled]} onPress={viewPreviousPeriod} disabled={!canViewPreviousPeriod || busy} accessibilityRole="button" accessibilityLabel={`Kỳ trước ${prettyPeriod(previousPeriod(period))}`}><Ionicons name="chevron-back" size={15} color={canViewPreviousPeriod ? '#222' : '#999'} /><Text style={[visualStyles.periodNavText, !canViewPreviousPeriod && visualStyles.periodNavTextDisabled]}>KỲ TRƯỚC</Text></AnimatedPressable><AnimatedPressable style={[visualStyles.periodNavButton, busy && visualStyles.periodNavButtonDisabled]} onPress={viewNextPeriod} disabled={busy} accessibilityRole="button" accessibilityLabel={`Kỳ sau ${prettyPeriod(nextTargetPeriod)}`}><Ionicons name="chevron-forward" size={15} color="#222" /><Text style={visualStyles.periodNavText}>KỲ SAU</Text></AnimatedPressable></View><Text style={[s.periodHint, visualStyles.periodHint]}>{schedule.roster.length} nhân viên · {dateHeaders(period).length} ngày</Text></View></FadeIn>
     <View style={dateMenuStyles.toolsWrap}>
       <Pressable
         style={({ pressed }) => [dateMenuStyles.toolsToggle, pressed && dateMenuStyles.toolsTogglePressed]}
@@ -752,8 +770,15 @@ const visualStyles = StyleSheet.create({
   settingsButton: { backgroundColor: '#EEF3F8', borderWidth: 1, borderColor: '#DDE5EE' },
   title: { color: '#1B2B40', fontSize: 34, letterSpacing: -0.6 },
   logoutButton: { backgroundColor: '#E8EDF4', borderWidth: 1, borderColor: '#DFE5ED' },
-  periodCard: { backgroundColor: '#1B2D45', borderRadius: 22, marginHorizontal: 18, padding: 21, shadowColor: '#15253A', shadowOpacity: 0.18, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 6 },
-  periodArrow: { backgroundColor: '#30445F', borderWidth: 1, borderColor: '#415571' },
+  periodCard: { backgroundColor: '#fff', borderRadius: 14, marginHorizontal: 18, padding: 16, borderWidth: 1, borderColor: '#e2e2e2', shadowColor: '#111', shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
+  periodKicker: { color: '#737373' },
+  periodText: { color: '#171717', fontSize: 19, marginTop: 5 },
+  periodNavigation: { flexDirection: 'row', gap: 8, marginTop: 14 },
+  periodNavButton: { flex: 1, minHeight: 38, paddingHorizontal: 8, borderRadius: 8, borderWidth: 1, borderColor: '#dedede', backgroundColor: '#f0f0f0', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
+  periodNavButtonDisabled: { backgroundColor: '#f8f8f8', borderColor: '#e7e7e7', opacity: 0.78 },
+  periodNavText: { color: '#252525', fontSize: 10, fontWeight: '800', letterSpacing: 0.25 },
+  periodNavTextDisabled: { color: '#999' },
+  periodHint: { color: '#777', fontSize: 11 },
   search: { backgroundColor: '#fff', borderColor: '#E5EAF0', borderRadius: 14, shadowColor: '#13243A', shadowOpacity: 0.035, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 1 },
   actions: { marginTop: 9 },
   action: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#E6EBF1', borderRadius: 14, minHeight: 54 },
