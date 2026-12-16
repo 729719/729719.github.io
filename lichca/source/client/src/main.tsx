@@ -16,6 +16,7 @@ import "./magic-vip.css";
 import "./ui-polish.css";
 import "./auth-form-motion.css";
 import "./dashboard-entrance-motion.css";
+import "./dashboard-date-navigation.css";
 
 const queryClient = new QueryClient();
 

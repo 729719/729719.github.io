@@ -1,0 +1,4 @@
+@media(max-width:760px){
+  .side-nav{display:none!important}
+  .content{padding-bottom:24px}
+}
