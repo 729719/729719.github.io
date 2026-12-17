@@ -1,12 +1,31 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDownToLine, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Cloud, FileSpreadsheet, KeyRound, LoaderCircle, LogOut, Search, Upload, Users } from "lucide-react";
+import { createPortal } from "react-dom";
+import { ArrowDownToLine, BookOpen, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Cloud, FileSpreadsheet, Heart, KeyRound, LoaderCircle, LogOut, Search, Upload, Users } from "lucide-react";
 import MonthlyLunarCalendar from "@/components/MonthlyLunarCalendar";
 import PdfRosterPreview from "@/components/PdfRosterPreview";
+import "./site-link-dock.css";
 import { apiUrl } from "@/lib/api-base";
 import { avatarInitial, displayName } from "@/lib/roster-name";
 import { readRosterPdfFile } from "@/lib/read-roster-pdf";
 import { validatePdfPeriod } from "@/lib/roster-pdf";
 import { validateExcelCycleHeaders, validateExcelIdentityHeaders } from "@/lib/excel-cycle";
+
+function SiteLinkDock() {
+  if (typeof document === "undefined") return null;
+  return createPortal(
+    <nav className="site-link-dock" aria-label="Liên kết nhanh">
+      <a className="site-link-dock-link" href="/english/">
+        <BookOpen size={17} aria-hidden="true" />
+        <span>Học tiếng Anh</span>
+      </a>
+      <a className="site-link-dock-link site-link-dock-donate" href="/donate/">
+        <Heart size={17} aria-hidden="true" />
+        <span>Donate</span>
+      </a>
+    </nav>,
+    document.body,
+  );
+}
 
 type Person = { eid: string; name: string; department: string; shifts: string[] };
 type UserRole = "employee" | "manager";
@@ -437,6 +456,7 @@ export default function Home() {
       <button type="button" className="manager-mode-toggle" aria-pressed={managerMode} disabled={loginLoading} onClick={flipCard}><KeyRound size={14} />{managerMode ? "Quay lại đăng nhập nhân viên" : "Đăng nhập quản lý"}</button>
       <div className="login-period"><span className="status-dot" aria-hidden="true" /><span>Kỳ hiện tại</span><b>{periodLabel(days)}</b></div>
     </section>
+    <SiteLinkDock />
   </main>;
   return <><div ref={appShellRef} className="app-shell">
     <header className="topbar"><div className="top-brand"><div className="brand-mark small"><CalendarDays size={19} /></div><div><strong>Ca làm</strong><span>ĐIỀU PHỐI LỊCH NHÂN SỰ</span></div></div><div className="top-actions"><span className={`sync-indicator ${isSaving ? "saving" : ""}`}><span className="status-dot" />{status}</span><div className="user-badge"><span className="avatar">{avatarInitial(employee.name)}</span><div><b>{displayName(employee.name)}</b><small>{employee.eid} · {role === "manager" ? "QUẢN LÝ" : "NHÂN VIÊN"}</small></div></div><button className="icon-button" aria-label="Đăng xuất" title="Đăng xuất" onClick={logout}><LogOut size={17} /></button></div></header>
@@ -464,6 +484,7 @@ export default function Home() {
         </>}
         </div>
         <footer className="page-footer"><span>CA LÀM <b>·</b> Chu kỳ 21 → 20</span><span><span className="footer-status" />{status}</span></footer>
+        <SiteLinkDock />
       </main>
     </div>
   </div>{postLoginIntro ? <div className="post-login-intro" role="status" aria-label="Đang mở Lịch ca"><div className="lichca-intro-brand"><div className="lichca-intro-badge"><CalendarDays size={30} strokeWidth={1.8} /></div><p className="lichca-intro-title">Lịch ca</p></div></div> : null}{welcomeNotice}</>;
