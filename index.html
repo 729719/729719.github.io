@@ -3,9 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
-    <meta name="theme-color" content="#111111" />
+    <meta name="theme-color" content="#101112" />
     <meta name="google-site-verification" content="eFT4_NGBfVVT0zNho2lrhVk6i7ktKtHWHVSBbkgwjK8" />
-    <meta http-equiv="refresh" content="0; url=/lichca/" />
     <link rel="canonical" href="https://lichcap2.cv/lichca/" />
     <meta name="description" content="Tra cứu lịch làm việc theo kỳ ca dành cho nhân viên và quản lý. Đăng nhập để xem lịch ca hiện tại và kỳ tiếp theo trên điện thoại." />
     <meta property="og:type" content="website" />
@@ -25,11 +24,156 @@
     <meta name="twitter:image" content="https://lichcap2.cv/lichca/mobile/assets/app-icon.png" />
     <meta name="twitter:image:alt" content="Biểu tượng Lịch Ca với hình lịch màu trắng trên nền đen" />
     <title>Lịch Ca Nhân Viên | Tra cứu lịch làm việc</title>
-    <script>
-      window.location.replace("/lichca/" + window.location.search + window.location.hash);
-    </script>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #101112;
+        color: #f7f7f7;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+      }
+      * { box-sizing: border-box; }
+      body {
+        min-width: 320px;
+        min-height: 100svh;
+        margin: 0;
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+        background:
+          radial-gradient(ellipse at 50% 38%, rgba(255,255,255,.075), transparent 38%),
+          radial-gradient(ellipse at 50% 100%, rgba(112,112,112,.08), transparent 45%),
+          #101112;
+      }
+      .intro {
+        width: min(100% - 40px, 440px);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        padding: 32px 20px;
+        animation: appear .65s cubic-bezier(.2,.8,.2,1) both;
+      }
+      .logo-wrap {
+        position: relative;
+        width: 104px;
+        height: 104px;
+        display: grid;
+        place-items: center;
+        margin-bottom: 27px;
+        border: 1px solid rgba(255,255,255,.13);
+        border-radius: 29px;
+        background: linear-gradient(145deg, rgba(255,255,255,.09), rgba(255,255,255,.025));
+        box-shadow: 0 18px 55px rgba(0,0,0,.35), inset 0 1px rgba(255,255,255,.08);
+        animation: float 3s ease-in-out infinite;
+      }
+      .logo-wrap::before {
+        content: "";
+        position: absolute;
+        inset: -8px;
+        border: 1px solid rgba(255,255,255,.055);
+        border-radius: 35px;
+      }
+      .logo { width: 70px; height: 70px; display: block; border-radius: 17px; }
+      .eyebrow {
+        margin: 0 0 10px;
+        color: #a7a7a7;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: .24em;
+        text-transform: uppercase;
+      }
+      h1 {
+        margin: 0;
+        font-size: clamp(31px, 8vw, 42px);
+        font-weight: 750;
+        letter-spacing: -.055em;
+        line-height: 1.08;
+      }
+      .subtitle {
+        margin: 13px 0 30px;
+        color: #a2a2a2;
+        font-size: 15px;
+        line-height: 1.55;
+      }
+      .loading {
+        width: min(220px, 72%);
+        height: 3px;
+        overflow: hidden;
+        border-radius: 10px;
+        background: rgba(255,255,255,.12);
+      }
+      .loading span {
+        display: block;
+        width: 100%;
+        height: 100%;
+        transform: scaleX(0);
+        transform-origin: left;
+        border-radius: inherit;
+        background: linear-gradient(90deg, #888, #fff);
+        animation: load 2.5s linear forwards;
+      }
+      .status {
+        margin: 13px 0 0;
+        color: #777;
+        font-size: 12px;
+        letter-spacing: .025em;
+      }
+      .skip {
+        min-height: 44px;
+        margin-top: 28px;
+        padding: 0 20px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        color: #ededed;
+        font-size: 14px;
+        font-weight: 600;
+        text-decoration: none;
+        border: 1px solid rgba(255,255,255,.18);
+        border-radius: 999px;
+        background: rgba(255,255,255,.055);
+        transition: background .2s ease, border-color .2s ease, transform .2s ease;
+      }
+      .skip:hover { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.32); transform: translateY(-1px); }
+      .skip:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+      .skip svg { width: 15px; height: 15px; }
+      @keyframes load { to { transform: scaleX(1); } }
+      @keyframes appear { from { opacity: 0; transform: translateY(12px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+      @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
+        .loading span { transform: scaleX(1); }
+      }
+    </style>
   </head>
   <body>
-    <p>Đang chuyển đến <a href="/lichca/">Lịch ca</a>…</p>
+    <main class="intro" aria-labelledby="intro-title">
+      <div class="logo-wrap" aria-hidden="true">
+        <img class="logo" src="/lichca/brand-logo.svg" alt="" />
+      </div>
+      <p class="eyebrow">Lịch làm việc của bạn</p>
+      <h1 id="intro-title">LỊCH CA</h1>
+      <p class="subtitle">Sẵn sàng cho ca làm việc tiếp theo.</p>
+      <div class="loading" role="progressbar" aria-label="Đang mở lịch ca" aria-valuemin="0" aria-valuemax="100">
+        <span></span>
+      </div>
+      <p class="status" aria-live="polite">Đang mở lịch của bạn…</p>
+      <a class="skip" id="skip-link" href="/lichca/">
+        Vào lịch ngay
+        <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg>
+      </a>
+    </main>
+    <script>
+      (() => {
+        const destination = "/lichca/" + window.location.search + window.location.hash;
+        document.getElementById("skip-link").href = destination;
+        window.setTimeout(() => window.location.replace(destination), 2500);
+      })();
+    </script>
   </body>
 </html>
