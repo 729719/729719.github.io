@@ -54,6 +54,24 @@
         align-items: center;
         text-align: center;
         padding: 30px 18px;
+        transition: opacity .36s ease, transform .36s ease, filter .36s ease;
+      }
+      .transition-light {
+        position: fixed;
+        z-index: 5;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0;
+        background: linear-gradient(145deg, #fff 0%, #fafafa 54%, #f3f3f3 100%);
+        transition: opacity .36s ease;
+      }
+      body.leaving .intro {
+        opacity: 0;
+        transform: translateY(-7px) scale(1.015);
+        filter: blur(2px);
+      }
+      body.leaving .transition-light {
+        opacity: 1;
       }
       .emblem {
         position: relative;
@@ -183,11 +201,13 @@
       @keyframes rule-in { to { width: min(150px, 52vw); } }
       @media (prefers-reduced-motion: reduce) {
         *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; }
+        .intro, .transition-light { transition-duration: .01ms; }
         .emblem, .eyebrow, h1, .subtitle, .caption, .ring { opacity: 1; transform: none; }
       }
     </style>
   </head>
   <body>
+    <div class="transition-light" aria-hidden="true"></div>
     <main class="intro" aria-labelledby="intro-title">
       <div class="emblem" aria-hidden="true">
         <div class="glow"></div>
@@ -204,7 +224,8 @@
     <script>
       (() => {
         const destination = "/lichca/" + window.location.search + window.location.hash;
-        window.setTimeout(() => window.location.replace(destination), 2500);
+        window.setTimeout(() => document.body.classList.add("leaving"), 2320);
+        window.setTimeout(() => window.location.replace(destination), 2800);
       })();
     </script>
   </body>
