@@ -15,11 +15,11 @@ function SiteLinkDock() {
   return createPortal(
     <nav className="site-link-dock" aria-label="Liên kết nhanh">
       <a className="site-link-dock-link" href="/english/">
-        <BookOpen size={17} aria-hidden="true" />
+        <BookOpen size={15} aria-hidden="true" />
         <span>Học tiếng Anh</span>
       </a>
       <a className="site-link-dock-link site-link-dock-donate" href="/donate/">
-        <Heart size={17} aria-hidden="true" />
+        <Heart size={15} aria-hidden="true" />
         <span>Donate</span>
       </a>
     </nav>,
