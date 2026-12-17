@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
-    <meta name="theme-color" content="#101112" />
+    <meta name="theme-color" content="#090a10" />
     <meta name="google-site-verification" content="eFT4_NGBfVVT0zNho2lrhVk6i7ktKtHWHVSBbkgwjK8" />
     <link rel="canonical" href="https://lichcap2.cv/lichca/" />
     <meta name="description" content="Tra cứu lịch làm việc theo kỳ ca dành cho nhân viên và quản lý. Đăng nhập để xem lịch ca hiện tại và kỳ tiếp theo trên điện thoại." />
@@ -28,8 +28,8 @@
       :root {
         color-scheme: dark;
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-        background: #101112;
-        color: #f7f7f7;
+        background: #090a10;
+        color: #fff;
         font-synthesis: none;
         text-rendering: optimizeLegibility;
         -webkit-font-smoothing: antialiased;
@@ -43,126 +43,196 @@
         display: grid;
         place-items: center;
         overflow: hidden;
+        isolation: isolate;
         background:
-          radial-gradient(ellipse at 50% 38%, rgba(255,255,255,.075), transparent 38%),
-          radial-gradient(ellipse at 50% 100%, rgba(112,112,112,.08), transparent 45%),
-          #101112;
+          radial-gradient(ellipse at 50% 43%, rgba(115, 99, 255, .16), transparent 31%),
+          radial-gradient(ellipse at 50% 100%, rgba(51, 77, 153, .13), transparent 48%),
+          #090a10;
+      }
+      .sky, .sky::before, .sky::after { position: fixed; inset: 0; pointer-events: none; }
+      .sky { z-index: -1; overflow: hidden; }
+      .sky::before, .sky::after {
+        content: "";
+        background-repeat: repeat;
+        opacity: 0;
+        animation: stars-in 1.2s ease-out .15s forwards;
+      }
+      .sky::before {
+        background-image:
+          radial-gradient(1px 1px at 12% 22%, #fff 98%, transparent),
+          radial-gradient(1.5px 1.5px at 77% 18%, #c8c4ff 98%, transparent),
+          radial-gradient(1px 1px at 88% 67%, #fff 98%, transparent),
+          radial-gradient(1.5px 1.5px at 18% 76%, #c8c4ff 98%, transparent),
+          radial-gradient(1px 1px at 56% 11%, #fff 98%, transparent),
+          radial-gradient(1px 1px at 35% 57%, #fff 98%, transparent);
+        background-size: 370px 310px;
+      }
+      .sky::after {
+        background-image:
+          radial-gradient(1px 1px at 29% 34%, #bcb4ff 98%, transparent),
+          radial-gradient(1px 1px at 67% 82%, #fff 98%, transparent),
+          radial-gradient(1.5px 1.5px at 93% 41%, #d9d6ff 98%, transparent),
+          radial-gradient(1px 1px at 7% 58%, #fff 98%, transparent);
+        background-size: 290px 270px;
+        animation-delay: .35s;
       }
       .intro {
-        width: min(100% - 40px, 440px);
+        width: min(100% - 40px, 460px);
         display: flex;
         flex-direction: column;
         align-items: center;
         text-align: center;
         padding: 32px 20px;
-        animation: appear .65s cubic-bezier(.2,.8,.2,1) both;
       }
-      .logo-wrap {
+      .emblem {
         position: relative;
-        width: 104px;
-        height: 104px;
+        width: 126px;
+        height: 126px;
         display: grid;
         place-items: center;
-        margin-bottom: 27px;
-        border: 1px solid rgba(255,255,255,.13);
-        border-radius: 29px;
-        background: linear-gradient(145deg, rgba(255,255,255,.09), rgba(255,255,255,.025));
-        box-shadow: 0 18px 55px rgba(0,0,0,.35), inset 0 1px rgba(255,255,255,.08);
-        animation: float 3s ease-in-out infinite;
+        margin-bottom: 28px;
+        opacity: 0;
+        transform: scale(.62) rotate(-12deg);
+        animation: emblem-arrive .8s cubic-bezier(.16, 1.25, .34, 1) .12s forwards;
       }
-      .logo-wrap::before {
+      .aura {
+        position: absolute;
+        inset: 4px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(151, 141, 255, .3), rgba(117, 105, 255, .09) 43%, transparent 70%);
+        filter: blur(8px);
+        animation: aura-pulse 1.5s ease-in-out .65s infinite alternate;
+      }
+      .orbit {
+        position: absolute;
+        inset: 5px;
+        border: 1px solid rgba(203, 198, 255, .27);
+        border-radius: 50%;
+        transform: rotate(-24deg) scaleY(.36);
+        box-shadow: 0 0 18px rgba(140, 128, 255, .17), inset 0 0 18px rgba(140, 128, 255, .08);
+        animation: orbit-in .8s ease-out .38s both, orbit-turn 8s linear 1.2s infinite;
+      }
+      .orbit::before, .orbit::after {
         content: "";
         position: absolute;
-        inset: -8px;
-        border: 1px solid rgba(255,255,255,.055);
-        border-radius: 35px;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #fff;
+        box-shadow: 0 0 8px 3px rgba(190, 182, 255, .8), 0 0 19px 7px rgba(138, 124, 255, .45);
       }
-      .logo { width: 70px; height: 70px; display: block; border-radius: 17px; }
+      .orbit::before { left: 15%; top: 13%; }
+      .orbit::after { right: 15%; bottom: 13%; width: 4px; height: 4px; }
+      .logo-frame {
+        position: relative;
+        z-index: 1;
+        width: 88px;
+        height: 88px;
+        display: grid;
+        place-items: center;
+        border: 1px solid rgba(255,255,255,.25);
+        border-radius: 27px;
+        background: linear-gradient(145deg, rgba(255,255,255,.17), rgba(255,255,255,.045));
+        box-shadow: 0 14px 50px rgba(0,0,0,.38), 0 0 34px rgba(133,120,255,.18), inset 0 1px rgba(255,255,255,.24);
+        backdrop-filter: blur(12px);
+      }
+      .logo { width: 66px; height: 66px; display: block; border-radius: 17px; }
+      .spark {
+        position: absolute;
+        z-index: 2;
+        width: 8px;
+        height: 8px;
+        opacity: 0;
+        color: #e5e2ff;
+        filter: drop-shadow(0 0 6px rgba(181, 170, 255, .95));
+        animation: sparkle 1s ease-out forwards;
+      }
+      .spark::before, .spark::after { content: ""; position: absolute; left: 50%; top: 50%; background: currentColor; transform: translate(-50%, -50%); border-radius: 2px; }
+      .spark::before { width: 2px; height: 100%; }
+      .spark::after { width: 100%; height: 2px; }
+      .s1 { top: 9px; right: 26px; animation-delay: .62s; }
+      .s2 { left: 16px; top: 43px; width: 5px; height: 5px; animation-delay: .86s; }
+      .s3 { bottom: 10px; right: 32px; width: 6px; height: 6px; animation-delay: 1.05s; }
+      .eyebrow, h1, .subtitle { opacity: 0; }
       .eyebrow {
-        margin: 0 0 10px;
-        color: #a7a7a7;
+        margin: 0 0 11px;
+        color: #bcb7ed;
         font-size: 11px;
         font-weight: 700;
-        letter-spacing: .24em;
+        letter-spacing: .26em;
         text-transform: uppercase;
+        animation: text-arrive .55s ease-out .58s forwards;
       }
       h1 {
         margin: 0;
-        font-size: clamp(31px, 8vw, 42px);
-        font-weight: 750;
-        letter-spacing: -.055em;
+        font-size: clamp(34px, 9vw, 46px);
+        font-weight: 780;
+        letter-spacing: .13em;
         line-height: 1.08;
+        padding-left: .13em;
+        background: linear-gradient(100deg, #fff 12%, #d8d4ff 48%, #fff 82%);
+        background-clip: text;
+        -webkit-background-clip: text;
+        color: transparent;
+        filter: drop-shadow(0 0 19px rgba(150, 137, 255, .22));
+        animation: title-arrive .7s cubic-bezier(.2,.8,.2,1) .72s forwards;
       }
       .subtitle {
-        margin: 13px 0 30px;
-        color: #a2a2a2;
-        font-size: 15px;
+        margin: 14px 0 0;
+        color: #aaa9b9;
+        font-size: 14px;
         line-height: 1.55;
-      }
-      .loading {
-        width: min(220px, 72%);
-        height: 3px;
-        overflow: hidden;
-        border-radius: 10px;
-        background: rgba(255,255,255,.12);
-      }
-      .loading span {
-        display: block;
-        width: 100%;
-        height: 100%;
-        transform: scaleX(0);
-        transform-origin: left;
-        border-radius: inherit;
-        background: linear-gradient(90deg, #888, #fff);
-        animation: load 2.5s linear forwards;
-      }
-      .status {
-        margin: 13px 0 0;
-        color: #777;
-        font-size: 12px;
-        letter-spacing: .025em;
+        animation: text-arrive .55s ease-out 1.02s forwards;
       }
       .skip {
         min-height: 44px;
-        margin-top: 28px;
+        margin-top: 29px;
         padding: 0 20px;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         gap: 9px;
-        color: #ededed;
+        color: #f1efff;
         font-size: 14px;
         font-weight: 600;
         text-decoration: none;
-        border: 1px solid rgba(255,255,255,.18);
+        border: 1px solid rgba(205,200,255,.28);
         border-radius: 999px;
-        background: rgba(255,255,255,.055);
+        background: rgba(150,140,255,.09);
+        box-shadow: 0 0 22px rgba(135,123,255,.08), inset 0 1px rgba(255,255,255,.08);
+        opacity: 0;
+        animation: text-arrive .5s ease-out 1.22s forwards;
         transition: background .2s ease, border-color .2s ease, transform .2s ease;
       }
-      .skip:hover { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.32); transform: translateY(-1px); }
-      .skip:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+      .skip:hover { background: rgba(150,140,255,.17); border-color: rgba(220,216,255,.5); transform: translateY(-1px); }
+      .skip:focus-visible { outline: 2px solid #d8d4ff; outline-offset: 4px; }
       .skip svg { width: 15px; height: 15px; }
-      @keyframes load { to { transform: scaleX(1); } }
-      @keyframes appear { from { opacity: 0; transform: translateY(12px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
-      @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+      @keyframes stars-in { to { opacity: .62; } }
+      @keyframes emblem-arrive { 0% { opacity: 0; transform: scale(.62) rotate(-12deg); filter: brightness(2); } 65% { opacity: 1; transform: scale(1.06) rotate(3deg); filter: brightness(1.3); } 100% { opacity: 1; transform: scale(1) rotate(0); filter: brightness(1); } }
+      @keyframes orbit-in { from { opacity: 0; transform: rotate(-55deg) scaleY(.1) scale(.8); } to { opacity: 1; transform: rotate(-24deg) scaleY(.36) scale(1); } }
+      @keyframes orbit-turn { to { transform: rotate(336deg) scaleY(.36); } }
+      @keyframes aura-pulse { from { opacity: .58; transform: scale(.86); } to { opacity: 1; transform: scale(1.12); } }
+      @keyframes sparkle { 0% { opacity: 0; transform: scale(.1) rotate(0); } 35% { opacity: 1; transform: scale(1.25) rotate(45deg); } 100% { opacity: .25; transform: scale(.7) rotate(90deg); } }
+      @keyframes text-arrive { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: translateY(0); } }
+      @keyframes title-arrive { from { opacity: 0; transform: translateY(12px) scale(.96); letter-spacing: .24em; } to { opacity: 1; transform: translateY(0) scale(1); letter-spacing: .13em; } }
       @media (prefers-reduced-motion: reduce) {
-        *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
-        .loading span { transform: scaleX(1); }
+        *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; }
+        .emblem, .eyebrow, h1, .subtitle, .skip, .sky::before, .sky::after { opacity: 1; transform: none; }
       }
     </style>
   </head>
   <body>
+    <div class="sky" aria-hidden="true"></div>
     <main class="intro" aria-labelledby="intro-title">
-      <div class="logo-wrap" aria-hidden="true">
-        <img class="logo" src="/lichca/brand-logo.svg" alt="" />
+      <div class="emblem" aria-hidden="true">
+        <div class="aura"></div>
+        <div class="orbit"></div>
+        <div class="logo-frame"><img class="logo" src="/lichca/brand-logo.svg" alt="" /></div>
+        <i class="spark s1"></i><i class="spark s2"></i><i class="spark s3"></i>
       </div>
-      <p class="eyebrow">Lịch làm việc của bạn</p>
+      <p class="eyebrow">Mỗi ngày, đúng nhịp của bạn</p>
       <h1 id="intro-title">LỊCH CA</h1>
-      <p class="subtitle">Sẵn sàng cho ca làm việc tiếp theo.</p>
-      <div class="loading" role="progressbar" aria-label="Đang mở lịch ca" aria-valuemin="0" aria-valuemax="100">
-        <span></span>
-      </div>
-      <p class="status" aria-live="polite">Đang mở lịch của bạn…</p>
+      <p class="subtitle">Lịch làm việc của bạn, luôn trong tầm tay.</p>
       <a class="skip" id="skip-link" href="/lichca/">
         Vào lịch ngay
         <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" /></svg>
