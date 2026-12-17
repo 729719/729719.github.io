@@ -516,6 +516,75 @@
         @media (prefers-reduced-motion: reduce) {
             nav button.active, nav button.active .icon { animation: none; }
         }
+        /* Match the Lịch ca homepage: clean monochrome surfaces and charcoal actions. */
+        :root {
+            --ios-blue: #111111;
+            --ios-green: #333333;
+            --ios-red: #555555;
+            --ios-bg: #f4f4f4;
+            --ios-card: #ffffff;
+            --ios-text: #171717;
+            --ios-subtext: #707070;
+            --gradient-accent: linear-gradient(135deg, #171717, #404040);
+            --gradient-green: linear-gradient(135deg, #4a4a4a, #222222);
+            --gradient-red: linear-gradient(135deg, #666666, #333333);
+        }
+        body {
+            color: #171717;
+            background: linear-gradient(180deg, #f2f2f2 0%, #fafafa 48%, #f4f4f4 100%);
+        }
+        body::before {
+            background-image:
+                radial-gradient(2px 2px at 26px 42px, rgba(210,210,210,.92) 98%, transparent 100%),
+                radial-gradient(2px 2px at 112px 154px, rgba(224,224,224,.9) 98%, transparent 100%),
+                radial-gradient(1.5px 1.5px at 187px 76px, rgba(190,190,190,.85) 98%, transparent 100%);
+        }
+        body::after {
+            background-image:
+                radial-gradient(3px 3px at 72px 115px, rgba(218,218,218,.9) 98%, transparent 100%),
+                radial-gradient(2.5px 2.5px at 216px 38px, rgba(200,200,200,.82) 98%, transparent 100%);
+        }
+        header {
+            border-image: linear-gradient(90deg, #171717 0%, #171717 48%, #d0d0d0 50%, #303030 52%, #303030 100%) 1;
+            box-shadow: 0 4px 30px rgba(0,0,0,.045);
+        }
+        .logo-main {
+            color: #171717;
+            -webkit-text-fill-color: #171717;
+            background: none;
+            filter: none;
+            animation: none;
+        }
+        .logo-container:hover .logo-main { filter: drop-shadow(0 2px 5px rgba(0,0,0,.12)); }
+        .logo-sub { background: var(--gradient-accent); box-shadow: 0 4px 12px rgba(0,0,0,.16); }
+        .category-title { color: #333333; text-shadow: none; }
+        .category-title::first-letter { color: #171717; }
+        .ios-list { border-color: rgba(17,17,17,.08); box-shadow: 0 4px 24px rgba(0,0,0,.035); }
+        .ios-item { border-bottom-color: #ededed; }
+        .ios-item:hover { background: #f8f8f8; }
+        .en { color: #171717; }
+        .vi { color: #303030; }
+        .phonetic-badge { color: #555555; background: #f4f4f4; border-color: #e5e5e5; }
+        .speak-btn { color: #ffffff; background: var(--gradient-accent); box-shadow: 0 3px 10px rgba(0,0,0,.14); }
+        .speak-btn:hover { background: var(--gradient-red); }
+        #quiz-container { box-shadow: 0 12px 36px rgba(0,0,0,.06); border-color: rgba(17,17,17,.08); }
+        .progress-bar-container { background: #e7e7e7; }
+        #progress-fill { background: var(--gradient-accent); }
+        .option-btn { background: #f4f4f4; border-color: #e7e7e7; }
+        .option-btn:hover:not(:disabled) { background: #ededed; border-color: #d7d7d7; }
+        .feedback.correct,.feedback.wrong { background: #f2f2f2; color: #292929; border-color: #dddddd; }
+        .next-btn { background: var(--gradient-accent); box-shadow: 0 6px 20px rgba(0,0,0,.16); }
+        .score-num { color: #171717; text-shadow: 0 4px 12px rgba(0,0,0,.12); }
+        nav { border-color: rgba(17,17,17,.1); background: rgba(255,255,255,.9); box-shadow: 0 13px 32px rgba(0,0,0,.12), 0 2px 8px rgba(0,0,0,.06); }
+        nav button { color: #707070; }
+        nav button:hover:not(.active) { color: #171717; background: rgba(240,240,240,.9); }
+        nav button.active { color: #ffffff; background: var(--gradient-accent); box-shadow: 0 5px 13px rgba(0,0,0,.17), inset 0 1px 0 rgba(255,255,255,.18); }
+        nav button.active .icon { filter: grayscale(1) opacity(1); }
+        nav button.active::after { background: #ffffff; box-shadow: 0 0 8px rgba(255,255,255,.55); }
+        @keyframes tabDockGlow {
+            0%, 100% { box-shadow: 0 5px 13px rgba(0,0,0,.14), inset 0 1px 0 rgba(255,255,255,.16); }
+            50% { box-shadow: 0 7px 19px rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.22); }
+        }
     </style>
 </head>
 <body>
@@ -816,7 +885,7 @@
             canvas.width = canvas.parentElement.offsetWidth;
             canvas.height = canvas.parentElement.offsetHeight;
             let particles = [];
-            const colors = ['#007af5', '#34c759', '#ff9500', '#ff3b30', '#af52de'];
+            const colors = ['#171717', '#444444', '#777777', '#aaaaaa', '#e5e5e5'];
             
             for (let i = 0; i < 50; i++) {
                 particles.push({
