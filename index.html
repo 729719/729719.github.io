@@ -92,27 +92,6 @@
         filter: blur(22px);
         animation: glow-breathe 1.5s ease-in-out .7s infinite alternate;
       }
-      .ring {
-        position: absolute;
-        inset: 4px;
-        border: 1px solid rgba(23,23,23,.14);
-        border-radius: 50%;
-        transform: scale(.72) rotate(-18deg);
-        opacity: 0;
-        animation: ring-in .68s ease-out .34s forwards, ring-drift 2.2s ease-in-out 1.08s infinite alternate;
-      }
-      .ring::before {
-        content: "";
-        position: absolute;
-        width: 7px;
-        height: 7px;
-        left: 17%;
-        top: 17%;
-        border: 1px solid #fff;
-        border-radius: 50%;
-        background: #333;
-        box-shadow: 0 0 0 3px rgba(23,23,23,.08), 0 0 13px rgba(0,0,0,.22);
-      }
       .logo-frame {
         position: relative;
         z-index: 1;
@@ -208,8 +187,6 @@
       }
       @keyframes emblem-in { to { opacity: 1; transform: translateY(0) scale(1); } }
       @keyframes glow-breathe { from { opacity: .45; transform: scale(.82); } to { opacity: .9; transform: scale(1.14); } }
-      @keyframes ring-in { to { opacity: 1; transform: scale(1) rotate(18deg); } }
-      @keyframes ring-drift { from { transform: scale(1) rotate(18deg); } to { transform: scale(1) rotate(-18deg); } }
       @keyframes logo-shine { from { left: -55%; } to { left: 125%; } }
       @keyframes sparkle { 0% { opacity: 0; transform: scale(.2) rotate(0); } 40% { opacity: .8; transform: scale(1.15) rotate(45deg); } 100% { opacity: .28; transform: scale(.7) rotate(90deg); } }
       @keyframes text-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
@@ -218,7 +195,7 @@
       @media (prefers-reduced-motion: reduce) {
         *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; }
         .intro, .transition-light { transition-duration: .01ms; }
-        .emblem, .eyebrow, h1, .subtitle, .caption, .ring { opacity: 1; transform: none; }
+        .emblem, .eyebrow, h1, .subtitle, .caption { opacity: 1; transform: none; }
       }
     </style>
   </head>
@@ -226,8 +203,7 @@
     <div class="transition-light" aria-hidden="true"></div>
     <main class="intro" aria-labelledby="intro-title">
       <div class="emblem" aria-hidden="true">
-        <div class="glow"></div>
-        <div class="ring"></div>
+      <div class="glow"></div>
         <div class="logo-frame"><img class="logo" src="/lichca/brand-logo.svg" alt="" /></div>
         <i class="spark spark-a"></i><i class="spark spark-b"></i><i class="spark spark-c"></i>
       </div>
