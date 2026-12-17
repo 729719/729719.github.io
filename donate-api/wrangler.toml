@@ -1,0 +1,17 @@
+name = "lichcap-donate-api"
+main = "src/index.js"
+compatibility_date = "2026-12-17"
+workers_dev = true
+
+[observability]
+enabled = true
+
+[vars]
+CORS_ORIGINS = "https://lichcap2.cv,https://www.lichcap2.cv,https://729719.github.io"
+BANK_ACCOUNT_NUMBER = "729719"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "donate-orders"
+database_id = "5069ea71-97da-4bd2-a8fe-a623369eab84"
+migrations_dir = "migrations"
