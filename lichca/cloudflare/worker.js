@@ -1,5 +1,7 @@
 const ALLOWED_ORIGINS = new Set([
   "https://729719.github.io",
+  "https://lichcap2.cv",
+  "https://www.lichcap2.cv",
   "http://localhost:5173",
 ]);
 const SESSION_TTL_SECONDS = 30 * 24 * 60 * 60;

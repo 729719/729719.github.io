@@ -49,6 +49,30 @@ function schedule(periodStart) {
   return { periodStart, roster: [{ eid: "E100", name: "Employee", department: "Office", shifts: [] }] };
 }
 
+test("custom-domain origins pass CORS while unknown origins stay blocked", async () => {
+  for (const origin of ["https://lichcap2.cv", "https://www.lichcap2.cv"]) {
+    const env = { DB: { prepare: () => ({ first: async () => ({ ok: 1 }) }) } };
+    const response = await worker.fetch(new Request("https://worker.test/api/health", {
+      headers: { Origin: origin },
+    }), env);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("Access-Control-Allow-Origin"), origin);
+
+    const preflight = await worker.fetch(new Request("https://worker.test/api/login", {
+      method: "OPTIONS",
+      headers: { Origin: origin, "Access-Control-Request-Method": "POST" },
+    }), env);
+    assert.equal(preflight.status, 204);
+    assert.equal(preflight.headers.get("Access-Control-Allow-Origin"), origin);
+  }
+
+  const blocked = await worker.fetch(new Request("https://worker.test/api/health", {
+    headers: { Origin: "https://untrusted.example" },
+  }), { DB: { prepare: () => ({ first: async () => ({ ok: 1 }) }) } });
+  assert.equal(blocked.status, 403);
+  assert.equal((await blocked.json()).error, "origin_not_allowed");
+});
+
 test("employees can read the current and immediate next cycle only; managers retain multi-period access", async () => {
   const realNow = Date.now;
   Date.now = () => Date.UTC(2027, 0, 10, 10);
