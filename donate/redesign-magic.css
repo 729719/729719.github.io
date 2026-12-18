@@ -1,0 +1,157 @@
+/* Monochrome magic polish for the giving page and payment dialog. */
+.topbar::after {
+  background: linear-gradient(90deg,#f4f4f4 0%,#cfcfcf 18%,#777 38%,#dedede 57%,#8a8a8a 76%,#f4f4f4 100%) !important;
+}
+.site-shell::before { background: radial-gradient(circle,rgba(0,0,0,.035),rgba(0,0,0,0) 70%) !important; }
+
+.hero h1 em {
+  color: #555 !important;
+  background: linear-gradient(105deg,#858585 0%,#343434 45%,#777 72%,#424242 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.section-heading h2 { position: relative; }
+.section-heading h2::after {
+  width: 58px !important;
+  height: 2px !important;
+  margin: 10px auto 0;
+  content: "";
+  display: block;
+  border-radius: 99px;
+  background: linear-gradient(90deg,#d8d8d8,#333,#d8d8d8) !important;
+  background-color: transparent !important;
+}
+
+.donate-card {
+  position: relative;
+  border-color: #e7e7e7 !important;
+  box-shadow: 0 16px 42px rgba(0,0,0,.055), 0 2px 8px rgba(0,0,0,.025) !important;
+  transition: box-shadow .26s ease, transform .26s ease !important;
+}
+
+.custom-gift-prompt {
+  box-shadow: inset 0 1px rgba(255,255,255,.9);
+  transition: border-color .22s ease, background-color .22s ease, transform .22s ease !important;
+}
+
+.custom-gift-icon {
+  transition: transform .28s cubic-bezier(.2,.8,.2,1) !important;
+}
+
+.money-input {
+  transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease !important;
+}
+
+.money-input:focus-within {
+  border-color: #777 !important;
+  box-shadow: 0 0 0 4px rgba(0,0,0,.055), 0 5px 18px rgba(0,0,0,.035) !important;
+  transform: translateY(-1px);
+}
+
+.donate-button {
+  position: relative;
+  box-shadow: 0 9px 24px rgba(0,0,0,.13) !important;
+  transition: transform .22s ease, box-shadow .22s ease, background-color .22s ease !important;
+}
+
+.donate-button:focus-visible,
+.top-cta:focus-visible,
+.payment-tabs button:focus-visible,
+.copy-button:focus-visible,
+.confirm-transfer:focus-visible,
+.new-code:focus-visible,
+.modal-close:focus-visible {
+  outline: 3px solid rgba(45,45,45,.28) !important;
+  outline-offset: 3px !important;
+}
+
+.payment-modal .modal-heading {
+  position: relative;
+}
+
+.payment-modal .modal-heading::after {
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: clamp(64px,12vw,112px);
+  height: 2px;
+  content: "";
+  border-radius: 99px;
+  background: linear-gradient(90deg,#222,rgba(34,34,34,.05));
+}
+
+.payment-tabs button.active {
+  background-image: linear-gradient(115deg,#171717 0%,#303030 48%,#171717 100%) !important;
+  box-shadow: 0 5px 14px rgba(0,0,0,.16) !important;
+}
+
+.qr-frame img {
+  box-shadow: 0 8px 24px rgba(0,0,0,.07) !important;
+}
+
+.copy-button,.new-code,.modal-close {
+  transition: background-color .18s ease, border-color .18s ease, color .18s ease, transform .18s ease !important;
+}
+
+.payment-modal .confirm-transfer {
+  box-shadow: 0 8px 20px rgba(0,0,0,.13) !important;
+  transition: background-color .2s ease, box-shadow .2s ease, transform .2s ease !important;
+}
+
+@media (hover:hover) and (pointer:fine) {
+  .donate-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 22px 54px rgba(0,0,0,.075), 0 4px 12px rgba(0,0,0,.035) !important;
+  }
+  .custom-gift-prompt:hover { border-color: #d5d5d5 !important; }
+  .custom-gift-prompt:hover .custom-gift-icon { transform: translateY(-2px) rotate(-5deg); }
+  .donate-button:hover,.payment-modal .confirm-transfer:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 11px 26px rgba(0,0,0,.19) !important;
+  }
+  .copy-button:hover,.new-code:hover,.modal-close:hover {
+    color: #111 !important;
+    background: #e6e6e6 !important;
+    transform: translateY(-1px);
+  }
+  .payment-tabs button:not(.active):hover {
+    color: #222 !important;
+    background: #e9e9e9 !important;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .modal-backdrop { animation: magic-backdrop-in .24s ease-out both !important; }
+  .payment-modal { animation: magic-payment-in .32s cubic-bezier(.2,.78,.24,1) both !important; }
+  .success-mark { animation: magic-success .42s cubic-bezier(.18,.9,.26,1.22) both; }
+}
+
+@keyframes magic-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes magic-payment-in {
+  from { opacity: 0; transform: translateY(10px) scale(.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes magic-success {
+  from { opacity: 0; transform: scale(.82); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@media (max-width: 600px) {
+  .donate-card { box-shadow: 0 12px 32px rgba(0,0,0,.06) !important; }
+  .section-heading h2::after { margin-top: 8px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .donate-card,.custom-gift-prompt,.custom-gift-icon,.money-input,.donate-button,
+  .copy-button,.new-code,.modal-close,.payment-tabs button,.confirm-transfer {
+    transition: none !important;
+  }
+  .modal-backdrop,.payment-modal,.success-mark { animation: none !important; }
+}

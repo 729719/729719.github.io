@@ -1,0 +1,86 @@
+/* Subtle monochrome portal effects for the existing timed intro. */
+.intro {
+  position: relative;
+  isolation: isolate;
+}
+
+.intro::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 46%;
+  left: 50%;
+  width: min(112vw, 520px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: .78;
+  transform: translate(-50%, -50%);
+  background:
+    radial-gradient(circle at 50% 48%, rgba(255,255,255,.98) 0 20%, rgba(246,246,246,.78) 37%, transparent 68%),
+    radial-gradient(circle at 50% 50%, transparent 45%, rgba(20,20,20,.045) 45.2%, transparent 45.7%),
+    radial-gradient(circle at 50% 50%, transparent 61%, rgba(20,20,20,.035) 61.2%, transparent 61.6%);
+}
+
+.emblem::before,
+.emblem::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  border: 1px solid rgba(23,23,23,.12);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.emblem::before {
+  inset: -10px -7px;
+  border-left-color: rgba(23,23,23,.035);
+  border-right-color: rgba(23,23,23,.035);
+  transform: rotate(-28deg) scaleY(.63);
+}
+
+.emblem::after {
+  inset: -17px 1px;
+  border-top-color: rgba(23,23,23,.10);
+  border-bottom-color: rgba(23,23,23,.10);
+  border-left-color: transparent;
+  border-right-color: transparent;
+  transform: rotate(58deg) scaleY(.58);
+  background: radial-gradient(circle at 50% 0%, rgba(30,30,30,.68) 0 1.5px, transparent 2.4px);
+}
+
+.logo-frame { border-color: rgba(255,255,255,.94); }
+.glow { background: rgba(30,30,30,.10); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .intro::before { animation: portal-aura 5.8s ease-in-out infinite alternate; }
+  .emblem::before { animation: orbit-settle 8s ease-in-out infinite alternate; }
+  .emblem::after { animation: orbit-turn 15s linear infinite; }
+  .logo-frame { transition: transform .24s ease, box-shadow .35s ease; }
+  body.leaving .emblem::before { opacity: .35; }
+  body.leaving .emblem::after { opacity: .25; }
+}
+
+@keyframes portal-aura {
+  from { opacity: .56; transform: translate(-50%, -50%) scale(.96); }
+  to { opacity: .9; transform: translate(-50%, -50%) scale(1.035); }
+}
+
+@keyframes orbit-settle {
+  from { transform: rotate(-28deg) scaleY(.63); opacity: .58; }
+  to { transform: rotate(28deg) scaleY(.63); opacity: .96; }
+}
+
+@keyframes orbit-turn {
+  from { transform: rotate(58deg) scaleY(.58); }
+  to { transform: rotate(418deg) scaleY(.58); }
+}
+
+@media (max-width: 380px) {
+  .intro::before { width: 118vw; }
+  .emblem::after { inset: -13px 5px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro::before, .emblem::before, .emblem::after { animation: none !important; }
+}
