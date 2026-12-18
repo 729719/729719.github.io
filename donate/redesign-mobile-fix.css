@@ -1,0 +1,12 @@
+/* Late-loaded cache-busted mobile and fixed-dialog corrections. */
+.site-shell { filter:none!important; }
+.topbar,.hero,.donate-section,.footer,.toast { filter:grayscale(1); }
+@media (max-width:600px) {
+  .modal-backdrop { align-items:center!important; overflow-y:auto!important; }
+  .payment-modal {
+    box-sizing:border-box!important;
+    min-height:0!important;
+    height:auto!important;
+    max-height:calc(100dvh - 40px)!important;
+  }
+}
