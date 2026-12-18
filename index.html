@@ -219,7 +219,7 @@
         color: #666;
         font-size: 14px;
         line-height: 1.55;
-        animation: text-in .48s ease-out 1.04s forwards;
+        animation: text-in .48s ease-out 1.04s forwards, line-hop .5s cubic-bezier(.34,1.56,.64,1) 1.78s 1 both;
       }
       .caption {
         margin: 28px 0 0;
@@ -228,7 +228,7 @@
         font-weight: 600;
         letter-spacing: .2em;
         text-transform: uppercase;
-        animation: text-in .45s ease-out 1.28s forwards;
+        animation: text-in .45s ease-out 1.28s forwards, line-hop .5s cubic-bezier(.34,1.56,.64,1) 2.34s 1 both;
       }
       @keyframes emblem-in { to { opacity: 1; transform: translateY(0) scale(1); } }
       @keyframes glow-breathe { from { opacity: .45; transform: scale(.82); } to { opacity: .9; transform: scale(1.14); } }
@@ -238,6 +238,7 @@
       @keyframes logo-shine { from { left: -55%; } to { left: 125%; } }
       @keyframes sparkle { 0% { opacity: 0; transform: scale(.2) rotate(0); } 40% { opacity: .8; transform: scale(1.15) rotate(45deg); } 100% { opacity: .28; transform: scale(.7) rotate(90deg); } }
       @keyframes text-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+      @keyframes line-hop { 0% { transform: translateY(0) scale(1); } 42% { transform: translateY(-9px) scale(1.035); } 72% { transform: translateY(1px) scale(.995); } 100% { transform: translateY(0) scale(1); } }
       @keyframes title-in { from { opacity: 0; transform: translateY(9px); letter-spacing: .23em; } to { opacity: 1; transform: translateY(0); letter-spacing: .12em; } }
       @keyframes title-glint { from { background-position: 100% 0; } to { background-position: 0 0; } }
       @keyframes rule-in { to { width: min(150px, 52vw); } }
@@ -266,8 +267,8 @@
     <script>
       (() => {
         const destination = "/lichca/" + window.location.search + window.location.hash;
-        window.setTimeout(() => document.body.classList.add("leaving"), 3050);
-        window.setTimeout(() => window.location.replace(destination), 3600);
+        window.setTimeout(() => document.body.classList.add("leaving"), 3200);
+        window.setTimeout(() => window.location.replace(destination), 3750);
       })();
     </script>
   </body>
