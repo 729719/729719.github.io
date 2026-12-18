@@ -1,6 +1,6 @@
 /* Monochrome magic polish for the giving page and payment dialog. */
 .topbar::after {
-  background: linear-gradient(90deg,#f4f4f4 0%,#cfcfcf 18%,#777 38%,#dedede 57%,#8a8a8a 76%,#f4f4f4 100%) !important;
+  display: none !important;
 }
 .site-shell::before { background: radial-gradient(circle,rgba(0,0,0,.035),rgba(0,0,0,0) 70%) !important; }
 

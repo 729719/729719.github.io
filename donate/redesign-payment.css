@@ -8,7 +8,7 @@
   animation:none!important;
 }
 .payment-modal {
-  display:grid!important; grid-template-columns:minmax(0,1.1fr) minmax(280px,.9fr);
+  display:grid!important; grid-template-columns:minmax(0,1.35fr) minmax(250px,.75fr);
   grid-auto-flow:row; align-content:start; align-items:start; gap:12px 16px;
   position:relative!important; width:min(900px,calc(100vw - 36px))!important;
   max-width:none!important; max-height:min(90dvh,860px)!important;
@@ -68,7 +68,7 @@
   justify-content:center; gap:8px!important; padding:0!important;
 }
 .qr-frame img {
-  display:block; width:min(100%,196px)!important; height:196px!important; padding:8px;
+  display:block; width:min(100%,240px)!important; height:240px!important; padding:8px;
   box-sizing:border-box; object-fit:contain!important; background:#fff; border:1px solid #e9e9e9;
   border-radius:15px!important; box-shadow:0 5px 16px rgba(0,0,0,.045);
 }
@@ -124,10 +124,21 @@
 @media (max-width:820px) {
   .modal-backdrop { padding:12px!important; }
   .payment-modal {
+    display:flex!important; flex-direction:column; align-items:stretch;
     grid-template-columns:minmax(0,1fr)!important; gap:9px!important;
     width:min(620px,calc(100vw - 24px))!important; max-height:calc(100dvh - 24px)!important;
     padding:19px 16px!important; border-radius:20px!important;
   }
+  .payment-modal > .modal-heading,
+  .payment-modal > .field-label,
+  .payment-modal > .name-input,
+  .payment-modal > .payment-tabs,
+  .payment-modal > .pay-body,
+  .payment-modal > .pending-note,
+  .payment-modal > .confirm-transfer,
+  .payment-modal > .payment-disclaimer,
+  .payment-modal > .success-state { flex:0 0 auto; width:100%; }
+  .payment-modal > .new-code { flex:0 0 auto; align-self:center; }
   .modal-heading { grid-column:1!important; padding:0 38px 12px 0!important; }
   .modal-heading h2 { font-size:22px!important; }
   .payment-modal > .field-label,.payment-modal > .name-input,.payment-tabs { grid-column:1!important; }
@@ -136,12 +147,12 @@
   .pay-body { grid-column:1!important; grid-template-columns:minmax(0,1fr)!important; gap:0!important; padding:11px!important; }
   .pay-body:has(.qr-frame) { grid-template-columns:minmax(0,1fr)!important; }
   .qr-frame { grid-column:1!important; grid-row:auto!important; }
-  .qr-frame img { width:168px!important; height:168px!important; }
+  .qr-frame img { width:200px!important; height:200px!important; }
   .detail-line,.reference-box,.pending-note,.payment-modal .confirm-transfer,.payment-modal > .new-code,.payment-disclaimer { grid-column:1!important; }
   .detail-line { min-height:38px; }
   .pending-note { padding:11px!important; }
   .payment-modal .confirm-transfer { min-height:46px; }
-  .payment-modal > .new-code { justify-self:center; }
+  .payment-modal > .new-code { justify-self:center; align-self:center; }
   .payment-disclaimer { text-align:center; }
 }
 @media (max-height:700px) and (max-width:820px) {
@@ -152,17 +163,24 @@
   .detail-line { min-height:34px; padding-block:5px!important; }
   .pending-note { padding:9px!important; }
   .pay-body:has(.qr-frame) {
-    grid-template-columns:minmax(104px,.7fr) minmax(0,1.6fr)!important;
+    grid-template-columns:minmax(132px,.95fr) minmax(0,1fr)!important;
     align-items:center; column-gap:8px!important;
   }
   .qr-frame { grid-column:1!important; grid-row:1/span 4!important; }
-  .qr-frame img { width:108px!important; height:108px!important; padding:5px; }
+  .qr-frame img { width:132px!important; height:132px!important; padding:5px; }
   .qr-frame span { padding:4px 7px; font-size:9px!important; }
   .pay-body:has(.qr-frame) .detail-line,
   .pay-body:has(.qr-frame) .reference-box { grid-column:2!important; }
   .pay-body:has(.qr-frame) .detail-line { min-height:32px; padding-block:4px!important; }
   .pay-body:has(.qr-frame) .copy-button { min-height:28px; padding:0 6px!important; font-size:9px!important; }
   .pay-body:has(.qr-frame) .detail-line strong { white-space:nowrap; }
+}
+@media (max-height:700px) and (max-width:360px) {
+  .pay-body:has(.qr-frame) { grid-template-columns:minmax(0,1fr)!important; }
+  .qr-frame { grid-column:1!important; grid-row:auto!important; }
+  .qr-frame img { width:150px!important; height:150px!important; }
+  .pay-body:has(.qr-frame) .detail-line,
+  .pay-body:has(.qr-frame) .reference-box { grid-column:1!important; }
 }
 @media (prefers-reduced-motion:reduce) {
   *,*::before,*::after { animation:none!important; transition:none!important; scroll-behavior:auto!important; }
