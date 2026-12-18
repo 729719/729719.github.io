@@ -1,0 +1,133 @@
+/* Personal Donate page — monochrome, quiet, responsive style aligned with /lichca. */
+:root{color-scheme:light;--ink:#171717;--muted:#707070;--line:#e1e1e1;--paper:#f4f4f4;--white:#fff;--soft:#f0f0f0}
+*{box-sizing:border-box}
+html{min-height:100%;background:var(--paper);scroll-behavior:smooth}
+body{margin:0;background:var(--paper)!important;color:var(--ink);font-family:"Be Vietnam Pro",Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;animation:none!important}
+button,input{font:inherit}
+.site-shell{position:relative;isolation:isolate;min-height:100vh;overflow:hidden;background:var(--paper)!important;animation:none!important}
+.site-shell:before{position:absolute;z-index:-1;inset:0 0 auto;height:560px;content:"";pointer-events:none;background:radial-gradient(ellipse at 50% 0%,#fff 0%,#f8f8f7 48%,transparent 78%)}
+.winter-decor,.holiday-loader,.stats-wrap,.thanks-section,.hero-card{display:none!important}
+.wrap,.topbar{width:min(100% - 40px,960px)!important;margin-right:auto!important;margin-left:auto!important}
+.topbar{display:flex;min-height:78px;align-items:center;justify-content:space-between;padding:0 2px!important;border-bottom:1px solid #e6e6e4!important}
+.brand{display:inline-flex;align-items:center;gap:10px!important;color:var(--ink)!important;text-decoration:none}
+.brand-mark{display:grid!important;width:34px;height:34px;place-items:center;color:#fff!important;background:#171717;border-radius:11px;font-size:15px;filter:grayscale(1);animation:none!important}
+.brand strong{display:block;color:var(--ink)!important;font-size:13px!important;font-weight:750;letter-spacing:-.25px}
+.brand small{display:block;margin-top:2px;color:var(--muted)!important;font-size:10px!important;letter-spacing:.1px}
+.top-cta{display:inline-flex;min-height:39px;align-items:center;gap:9px;padding:0 15px!important;color:#fff!important;background:#171717!important;border:1px solid #171717!important;border-radius:11px!important;box-shadow:none!important;font-size:11px!important;font-weight:650;transition:background .18s ease,transform .18s ease!important}
+.top-cta:after{content:"→";font-size:14px}.top-cta svg{display:none}
+.top-cta:hover{background:#333!important;transform:translateY(-1px)}
+.hero{display:flex!important;min-height:390px;align-items:center;justify-content:center;padding:68px 0 44px!important;text-align:center!important}
+.hero-copy{width:100%;max-width:700px;margin:0 auto;animation:personal-rise .65s cubic-bezier(.2,.7,.25,1) both}
+.hero .eyebrow,.eyebrow{display:inline-flex;align-items:center;gap:8px;color:#666!important;font-size:10px!important;font-weight:750;letter-spacing:1.5px!important;line-height:1.4}
+.hero .eyebrow svg{width:13px;height:13px;opacity:.7}
+.hero h1{max-width:720px;margin:20px auto 16px!important;color:var(--ink)!important;font-family:inherit!important;font-size:clamp(42px,7.4vw,68px)!important;font-weight:760!important;letter-spacing:-3.4px!important;line-height:1.03!important;text-wrap:balance}
+.hero h1 em{color:#777!important;font-style:normal}
+.hero .paw,.primary-link{display:none!important}
+.hero-intro{max-width:510px!important;margin:0 auto!important;color:#656565!important;font-size:15px!important;line-height:1.75!important;text-wrap:pretty}
+.trust-note{display:flex;justify-content:center!important;align-items:center;gap:8px;margin-top:20px;color:#777!important;font-size:10px!important;letter-spacing:.15px}
+.trust-note svg{width:14px;height:14px}
+.donate-section{max-width:700px!important;padding:24px 0 74px!important;animation:personal-rise .7s .08s cubic-bezier(.2,.7,.25,1) both}
+.section-heading{display:block;margin:0 0 18px!important;text-align:left!important}
+.section-heading .eyebrow{color:#777!important}
+.section-heading h2{margin:7px 0 0!important;color:var(--ink)!important;font-family:inherit!important;font-size:clamp(24px,4vw,31px)!important;font-weight:730!important;letter-spacing:-1.1px!important;line-height:1.2}
+.hand-note{display:none!important}
+.donate-card{max-width:none!important;padding:26px!important;background:var(--white)!important;border:1px solid #e7e7e5!important;border-radius:18px!important;box-shadow:0 12px 36px #0000000a!important;transition:box-shadow .2s ease,transform .2s ease!important;animation:personal-rise .62s .08s cubic-bezier(.2,.7,.25,1) both!important}
+.donate-card:before,.donate-card:after{display:none!important;content:none!important}
+.custom-gift-prompt{display:flex;min-height:70px;align-items:center;gap:13px;padding:14px 15px!important;background:#f7f7f6!important;border:1px solid #ededeb!important;border-radius:13px!important}
+.custom-gift-icon{display:grid;width:36px;height:36px;flex:0 0 36px;place-items:center;background:#ececea;border-radius:11px;filter:grayscale(1)}
+.custom-gift-copy{display:grid;gap:4px;min-width:0}
+.custom-gift-copy strong{color:#222!important;font-size:12px!important;font-weight:700}
+.custom-gift-copy small{color:#777!important;font-size:10px!important;line-height:1.45}
+.custom-gift-chip{margin-left:auto;padding:6px 8px;color:#555!important;background:#ededeb!important;border-radius:999px;font-size:9px!important;font-weight:700;letter-spacing:.5px}
+.field-label{display:block;margin:20px 0 8px;color:#333!important;font-size:11px!important;font-weight:700}
+.money-input{display:flex;min-height:52px;align-items:center;padding:0 14px;background:#fff!important;border:1px solid #dededb!important;border-radius:12px!important;box-shadow:none!important;transition:border-color .2s ease,box-shadow .2s ease}
+.money-input:focus-within{border-color:#777!important;box-shadow:0 0 0 4px #0000000a!important}
+.money-input input{width:100%;min-width:0;color:var(--ink)!important;font-size:16px!important;font-weight:650}
+.money-input>span,.form-note,.secure-caption{color:#858585!important}
+.money-input>span{font-size:11px!important}
+.form-note{margin:8px 0 0!important;font-size:10px!important;line-height:1.5}
+.donate-button{display:inline-flex;min-height:49px;align-items:center;justify-content:center;gap:10px;margin-top:16px!important;padding:0 18px!important;color:#fff!important;background:#171717!important;border:1px solid #171717!important;border-radius:12px!important;box-shadow:none!important;font-size:12px!important;font-weight:700!important;transition:background .18s ease,transform .18s ease,box-shadow .18s ease!important}
+.donate-button:hover{background:#333!important;box-shadow:0 7px 16px #00000017!important;transform:translateY(-1px)}
+.donate-button:active{transform:translateY(0) scale(.985)}
+.donate-button svg{width:16px;height:16px}
+.secure-caption{margin-top:12px!important;font-size:9px!important}
+.footer{margin-top:8px;color:#777!important;border-top:1px solid #e5e5e3!important;font-size:10px!important}
+.footer-heart{animation:none!important}
+.footer a,.footer strong{color:#333!important}
+/* Payment dialog: preserve QR, tabs and bank details; only remove manual confirmation/regeneration controls. */
+.modal-backdrop{position:fixed!important;inset:0!important;z-index:1000!important;display:grid!important;place-items:center!important;padding:16px!important;overflow:auto!important;background:#1119!important;backdrop-filter:blur(7px)!important;-webkit-backdrop-filter:blur(7px)!important}
+.payment-modal{position:relative!important;display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px!important;width:min(520px,calc(100vw - 32px))!important;max-width:520px!important;max-height:min(92dvh,850px)!important;overflow:auto!important;padding:24px!important;color:var(--ink)!important;background:#fff!important;border:1px solid #e7e7e5!important;border-radius:20px!important;box-shadow:0 24px 70px #0003!important;animation:personal-dialog .24s cubic-bezier(.2,.75,.25,1) both!important}
+.modal-close{z-index:3;top:13px!important;right:13px!important;width:35px!important;height:35px!important;color:#333!important;background:#f2f2f1!important;border:1px solid #e7e7e5!important;border-radius:50%!important}
+.modal-heading{grid-column:1/-1!important;padding:0 45px 12px 0!important;text-align:left!important;border-bottom:1px solid var(--line)}
+.modal-heading h2{margin:6px 0 4px!important;color:var(--ink)!important;font-family:inherit!important;font-size:24px!important;font-weight:730!important;letter-spacing:-.8px!important}
+.modal-heading p{margin:0!important;color:#777!important;font-size:11px!important}
+.modal-heading p strong{display:inline-block;padding:4px 8px;color:var(--ink)!important;background:#f0f0ef;border-radius:999px;font-size:12px}
+.payment-modal>.field-label[for="supporter-name"],.payment-modal>.name-input#supporter-name{display:none!important}
+.payment-tabs{grid-column:1/-1!important;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px!important;margin:0!important;padding:4px!important;background:#f3f3f2!important;border:1px solid #e8e8e6!important;border-radius:12px!important}
+.payment-tabs button{min-width:0;min-height:38px;color:#666!important;background:transparent!important;border:1px solid transparent!important;border-radius:9px!important;font-size:10px!important;font-weight:700!important}
+.payment-tabs button.active{color:#fff!important;background:#171717!important;border-color:#171717!important;box-shadow:none!important}
+.pay-body,.pay-body:has(.qr-frame){grid-column:1/-1!important;display:grid!important;grid-template-columns:minmax(180px,.9fr) minmax(0,1.1fr)!important;align-items:stretch!important;gap:10px!important;padding:0!important;background:transparent!important;border:0!important;border-radius:0!important}
+.qr-frame{grid-column:1!important;grid-row:1/span 8!important;display:flex!important;min-width:0;min-height:250px;flex-direction:column;align-items:center!important;justify-content:center!important;padding:12px!important;background:#f6f6f5!important;border:1px solid #ededeb!important;border-radius:15px!important}
+.qr-frame img{display:block;width:min(100%,220px)!important;height:auto!important;aspect-ratio:1;object-fit:contain!important;padding:8px;background:#fff;border:1px solid #e8e8e6;border-radius:11px!important;box-shadow:none!important}
+.qr-frame span{display:none!important}
+.detail-line{grid-column:2!important;display:flex;min-width:0;min-height:40px;align-items:center;justify-content:space-between;gap:6px;padding:6px 0!important;color:#777!important;border-bottom:1px solid #eee!important;font-size:9px!important}
+.detail-line strong{color:#222!important;font-size:10px!important;font-weight:700!important}
+.copy-button{min-height:28px;padding:0 8px!important;color:#222!important;background:#f1f1ef!important;border:1px solid #e8e8e6!important;border-radius:8px!important;font-size:9px!important;font-weight:700!important}
+.reference-box{grid-column:2!important;padding:9px!important;color:#333!important;background:#f6f6f5!important;border:1px solid #ececea!important;border-radius:10px!important;font-size:10px}
+.reference-box strong{color:#111!important}
+.pending-note{grid-column:2!important;display:grid!important;grid-template-columns:8px minmax(0,1fr) auto!important;align-items:center!important;gap:8px!important;margin:0!important;padding:10px!important;color:#333!important;background:#f6f6f5!important;border:1px solid #ececea!important;border-radius:11px!important}
+.pending-note strong{display:block;margin:0 0 3px!important;color:#202020!important;font-size:10px!important}
+.pending-note small{color:#777!important;font-size:9px!important;line-height:1.4!important}
+.pending-dot,.donate-countdown-indicator{width:7px!important;height:7px!important;border-radius:50%;background:#222!important;box-shadow:0 0 0 4px #0000000b!important}
+.donate-countdown-copy{display:grid;gap:3px;min-width:0}
+.donate-countdown-copy strong{margin:0!important;font-size:10px!important}
+.donate-countdown-copy small{font-size:9px!important}
+.donate-countdown-time{min-width:62px;padding:6px 7px;color:#171717;background:#fff;border:1px solid #e4e4e2;border-radius:8px;font-size:17px;font-weight:750;line-height:1;font-variant-numeric:tabular-nums;text-align:center;letter-spacing:-.4px}
+.pending-note.is-countdown-finished .donate-countdown-time{color:#666;background:#eee}
+.payment-modal .confirm-transfer,.payment-modal>.new-code{display:none!important}
+.payment-disclaimer{grid-column:1/-1!important;margin:0!important;color:#777!important;font-size:9px!important;line-height:1.5!important;text-align:center}
+.success-state{grid-column:1/-1!important;text-align:center}
+.success-state h2{color:var(--ink)!important;font-family:inherit!important}
+.success-mark{color:var(--ink)!important;background:#f1f1ef!important}
+.payment-modal .donate-button:not(.confirm-transfer){grid-column:1/-1!important;width:100%;color:#fff!important;background:#171717!important;border-radius:11px!important;box-shadow:none!important}
+@keyframes personal-rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes personal-dialog{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+@media(max-width:700px){
+ .wrap,.topbar{width:calc(100% - 32px)!important}
+ .topbar{min-height:66px}
+ .brand-mark{width:31px;height:31px}
+ .top-cta{min-height:36px;padding:0 12px!important;font-size:10px!important}
+ .hero{min-height:340px;padding:56px 0 35px!important}
+ .hero h1{max-width:540px;margin:16px auto 12px!important;font-size:clamp(38px,10vw,55px)!important;letter-spacing:-2.2px!important}
+ .hero-intro{max-width:440px!important;font-size:13px!important}
+ .trust-note{margin-top:15px;font-size:9px!important}
+ .donate-section{padding:18px 0 54px!important}
+ .section-heading h2{font-size:25px!important}
+ .donate-card{padding:18px!important;border-radius:16px!important}
+ .custom-gift-prompt{gap:10px;padding:12px!important}
+ .custom-gift-copy small{font-size:9px!important}
+ .payment-modal{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:9px!important;width:min(500px,calc(100vw - 24px))!important;max-height:calc(100dvh - 20px)!important;padding:17px 14px!important;border-radius:17px!important}
+ .modal-heading{padding-bottom:10px!important}
+ .modal-heading h2{font-size:21px!important}
+ .payment-tabs button{min-height:36px;font-size:9px!important}
+ .pay-body,.pay-body:has(.qr-frame){display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:7px!important}
+ .qr-frame{grid-column:1!important;grid-row:auto!important;min-height:0;padding:9px!important}
+ .qr-frame img{width:min(210px,58vw)!important;height:auto!important;padding:6px}
+ .detail-line{grid-column:1!important;min-height:36px;padding:6px 1px!important}
+ .reference-box,.pending-note{grid-column:1!important}
+ .payment-disclaimer{text-align:center}
+}
+@media(max-height:740px) and (max-width:700px){
+ .modal-backdrop{place-items:start center!important;padding-top:9px!important;padding-bottom:9px!important}
+ .payment-modal{max-height:calc(100dvh - 18px)!important;gap:6px!important;padding:12px!important}
+ .modal-heading{padding-bottom:7px!important}
+ .modal-heading h2{margin:4px 0!important;font-size:19px!important}
+ .payment-tabs{padding:3px!important}
+ .payment-tabs button{min-height:33px!important}
+ .qr-frame{padding:6px!important}
+ .qr-frame img{width:min(165px,43vw)!important;padding:4px}
+ .detail-line{min-height:32px;padding:3px 1px!important}
+ .pending-note{padding:7px!important}
+ .donate-countdown-time{min-width:55px;padding:5px;font-size:15px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}

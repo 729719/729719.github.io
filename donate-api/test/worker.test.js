@@ -36,3 +36,25 @@ test("invalid order amount is rejected before database access", async () => {
   assert.equal(response.status, 400);
   assert.deepEqual(await response.json(), { error: "invalid_amount" });
 });
+
+test("new donation orders expire after nine minutes", async () => {
+  let inserted;
+  const db = {
+    prepare() {
+      return {
+        bind(...values) {
+          return { run: async () => { inserted = values; } };
+        },
+      };
+    },
+  };
+  const request = new Request("https://api.example.test/api/donate/orders", {
+    method: "POST",
+    headers: { Origin: "https://lichcap2.cv", "Content-Type": "application/json" },
+    body: JSON.stringify({ amount: 5000 }),
+  });
+  const response = await worker.fetch(request, { ...env, DB: db });
+  assert.equal(response.status, 201);
+  assert.match((await response.json()).reference, /^NTN[A-F0-9]{24}$/);
+  assert.equal(inserted[4] - inserted[3], 9 * 60);
+});

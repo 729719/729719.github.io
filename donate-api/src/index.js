@@ -6,7 +6,7 @@ const DEFAULT_ALLOWED_ORIGINS = [
 const REFERENCE_RE = /\bNTN[A-F0-9]{24}\b/i;
 const MIN_AMOUNT = 1_000;
 const MAX_AMOUNT = 100_000_000;
-const ORDER_TTL_SECONDS = 24 * 60 * 60;
+const ORDER_TTL_SECONDS = 9 * 60;
 
 function allowedOrigins(env) {
   const configured = String(env.CORS_ORIGINS || "").split(",").map((value) => value.trim()).filter(Boolean);
