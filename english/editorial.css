@@ -41,3 +41,29 @@ body{background-image:none}
 body::after{content:"";position:absolute;left:0;right:0;top:auto;bottom:0;height:430px;z-index:0;opacity:.82;filter:none;animation:none;background:linear-gradient(180deg,rgba(243,242,238,0) 0%,rgba(243,242,238,.08) 20%,rgba(243,242,238,.28) 100%),url('/assets/reference-watercolor-footer.jpg') center bottom/cover no-repeat}
 header,.container,nav{position:relative;z-index:1}
 @media(max-width:700px){body::after{height:350px}}
+
+/* Mobile balance pass: denser vocabulary cards and a lighter dock. */
+@media(max-width:700px){
+  header{padding-bottom:24px}
+  .container{padding-top:40px;padding-bottom:116px}
+  .category-title{margin:20px 0 12px 2px;letter-spacing:.12em}
+  .ios-list{margin-bottom:12px}
+  .ios-item{min-height:136px;padding:20px 18px;gap:12px}
+  .item-content{gap:5px;min-width:0}
+  .en{font-size:22px;line-height:1.04}
+  .vi{font-size:18px;line-height:1.08}
+  .phonetic-badge{margin-top:3px;padding:6px 9px;font-size:12px;line-height:1.1;white-space:nowrap}
+  .speak-btn{flex-basis:50px!important;width:50px!important;height:50px!important;font-size:21px!important;box-shadow:0 4px 10px rgba(17,19,18,.08)!important}
+  nav{bottom:calc(env(safe-area-inset-bottom,0px) + 9px);width:calc(100% - 28px);height:76px;padding:5px;border-radius:39px}
+  nav button{min-height:54px;font-size:11px;border-radius:28px}
+  nav button .icon{font-size:21px;margin-bottom:0}
+  body::after{height:300px}
+}
+@media(max-width:390px){
+  .ios-item{min-height:128px;padding:17px 14px}
+  .en{font-size:21px}.vi{font-size:17px}
+  .phonetic-badge{font-size:11px;padding:5px 8px}
+  .speak-btn{flex-basis:46px!important;width:46px!important;height:46px!important;font-size:19px!important}
+  nav{width:calc(100% - 20px);height:72px}
+  nav button{font-size:10px}.container{padding-bottom:108px}
+}
