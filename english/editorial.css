@@ -181,3 +181,8 @@ header,.container,nav{position:relative;z-index:1}
   nav{position:fixed!important;z-index:100!important;top:auto!important;transform:none!important;animation:none!important}
   nav button,nav button:hover,nav button:active{transition:none!important;transform:none!important}
 }
+
+/* Transparent mobile navigation surface. */
+@media(max-width:760px){
+  nav{background:rgba(243,242,238,.42)!important;border-top-color:rgba(17,19,18,.16);box-shadow:none!important;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+}
