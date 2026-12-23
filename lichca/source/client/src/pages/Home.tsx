@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowDownToLine, BookOpen, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Cloud, FileSpreadsheet, Heart, KeyRound, LoaderCircle, LogOut, Moon, Search, Sun, Upload, Users } from "lucide-react";
+import { ArrowDownToLine, BookOpen, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Cloud, FileSpreadsheet, Heart, KeyRound, LoaderCircle, LogOut, Search, Upload, Users } from "lucide-react";
 import MonthlyLunarCalendar from "@/components/MonthlyLunarCalendar";
 import PdfRosterPreview from "@/components/PdfRosterPreview";
 import "./site-link-dock.css";
@@ -72,7 +72,6 @@ export default function Home() {
   const [authLoading, setAuthLoading] = useState(true);
   const [signedIn, setSignedIn] = useState(() => sessionStorage.getItem("ca-lam-eid") ?? "");
   const [role, setRole] = useState<UserRole>("employee");
-  const [darkMode, setDarkMode] = useState(() => localStorage.getItem("ca-theme") === "dark");
   const [loginCode, setLoginCode] = useState("");
   const [managerCode, setManagerCode] = useState("");
   const [managerMode, setManagerMode] = useState(false);
@@ -107,11 +106,6 @@ export default function Home() {
   const activeDate = days[dateIndex] ?? days[0];
   const departments = useMemo(() => [...new Set(roster.map(p => p.department))], [roster]);
   const finishAuthLoading = () => setAuthLoading(false);
-  useEffect(() => {
-    document.documentElement.dataset.theme = darkMode ? "dark" : "light";
-    localStorage.setItem("ca-theme", darkMode ? "dark" : "light");
-  }, [darkMode]);
-  const toggleTheme = () => setDarkMode(value => !value);
   const playSound = (kind: "tap" | "shift") => {
     if (localStorage.getItem("ca-sound") === "off") return;
     const AudioContextConstructor = window.AudioContext || (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -512,7 +506,6 @@ export default function Home() {
 
   if (loadingPhase !== "hidden") return <main className={`auth-loading ${loadingPhase === "exiting" ? "auth-loading-exit" : ""}`} aria-busy="true"><section className="auth-loading-card" role="status" aria-live="polite"><div className="brand-mark"><CalendarDays size={22} /></div><p>Lịch ca</p><LoaderCircle className="loading-spinner" size={18} aria-hidden="true" /></section></main>;
   if (!employee) return <main className="login-shell"><div className="scroll-progress-track" aria-hidden="true"><span style={{ transform: `scaleX(${scrollProgress})` }} /></div>
-    <button type="button" className="theme-toggle-button theme-toggle-login" onClick={toggleTheme} aria-label={darkMode ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"} title={darkMode ? "Giao diện sáng" : "Giao diện tối"}>{darkMode ? <Sun size={17} /> : <Moon size={17} />}<span>{darkMode ? "Sáng" : "Tối"}</span></button>
     <section id="authCard" className={`login-card ${managerMode ? "flip-to-manager" : "flip-to-employee"}`} aria-labelledby="login-title">
       <div className="login-brand-row"><div className="brand-mark" aria-hidden="true"><CalendarDays size={22} strokeWidth={2.2} /></div></div>
       <h1 id="login-title">Lịch ca</h1>
@@ -530,7 +523,7 @@ export default function Home() {
     <SiteLinkDock />
   </main>;
   return <><div ref={appShellRef} className="app-shell"><div className="scroll-progress-track" aria-hidden="true"><span style={{ transform: `scaleX(${scrollProgress})` }} /></div>
-    <header className="topbar"><div className="top-brand"><div className="brand-mark small"><CalendarDays size={19} /></div><div><strong>Ca làm</strong><span>ĐIỀU PHỐI LỊCH NHÂN SỰ</span></div></div><div className="top-actions"><button type="button" className="theme-toggle-button" onClick={toggleTheme} aria-label={darkMode ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"} title={darkMode ? "Giao diện sáng" : "Giao diện tối"}>{darkMode ? <Sun size={16} /> : <Moon size={16} />}</button><span className={`sync-indicator ${isSaving ? "saving" : ""}`}><span className="status-dot" />{status}</span><div className="user-badge"><span className="avatar">{avatarInitial(employee.name)}</span><div><b>{displayName(employee.name)}</b><small>{employee.eid} · {role === "manager" ? "QUẢN LÝ" : "NHÂN VIÊN"}</small></div></div><button className="icon-button" aria-label="Đăng xuất" title="Đăng xuất" onClick={logout}><LogOut size={17} /></button></div></header>
+    <header className="topbar"><div className="top-brand"><div className="brand-mark small"><CalendarDays size={19} /></div><div><strong>Ca làm</strong><span>ĐIỀU PHỐI LỊCH NHÂN SỰ</span></div></div><div className="top-actions"><span className={`sync-indicator ${isSaving ? "saving" : ""}`}><span className="status-dot" />{status}</span><div className="user-badge"><span className="avatar">{avatarInitial(employee.name)}</span><div><b>{displayName(employee.name)}</b><small>{employee.eid} · {role === "manager" ? "QUẢN LÝ" : "NHÂN VIÊN"}</small></div></div><button className="icon-button" aria-label="Đăng xuất" title="Đăng xuất" onClick={logout}><LogOut size={17} /></button></div></header>
     <div className="main-layout">
         <aside className="side-nav"><p className="nav-label">KHÔNG GIAN LÀM VIỆC</p><button className={`nav-item ${view === "schedule" ? "active" : ""}`} onClick={() => setView("schedule")}><CalendarDays size={18} />Lịch tháng</button>{role === "manager" && <button className={`nav-item ${view === "manage" ? "active" : ""}`} onClick={() => setView("manage")}><FileSpreadsheet size={18} />Quản lý & Excel<span className="nav-count">{roster.length}</span></button>}<div className="nav-footer"><div className="period-mini"><span>KỲ LỊCH HIỆN TẠI</span><b>{periodLabel(days)}</b><small>{days.length} ngày · 21 → 20</small></div><div className="private-note"><Cloud size={15} /> Dữ liệu được lưu tự động</div></div></aside>
       <main className="content">
