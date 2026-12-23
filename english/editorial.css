@@ -105,3 +105,26 @@ header,.container,nav{position:relative;z-index:1}
   .phonetic-badge{font-size:10px;padding:4px 7px}
   .speak-btn{flex-basis:40px!important;width:40px!important;height:40px!important;font-size:17px!important}
 }
+
+/* Mobile proportional pass: align navigation and typography with Lichca's compact rhythm. */
+@media(max-width:700px){
+  .container{padding-bottom:84px}
+  .ios-item{min-height:108px;padding:13px 14px;gap:9px}
+  .en{font-size:18px;line-height:1.05}
+  .vi{font-size:15px;line-height:1.08}
+  .phonetic-badge{font-size:10px;padding:4px 7px}
+  .speak-btn{flex-basis:40px!important;width:40px!important;height:40px!important;font-size:17px!important}
+  nav{bottom:calc(env(safe-area-inset-bottom,0px) + 2px);width:calc(100% - 32px);height:58px;padding:3px;border-radius:31px}
+  nav button{min-height:44px;padding:2px 0;font-size:9px;line-height:1;border-radius:25px}
+  nav button .icon{font-size:16px;line-height:1;margin-bottom:1px}
+}
+@media(max-width:390px){
+  .container{padding-bottom:80px}
+  .ios-item{min-height:102px;padding:12px 11px;gap:8px}
+  .en{font-size:17px}.vi{font-size:14px}
+  .phonetic-badge{font-size:9px;padding:4px 6px}
+  .speak-btn{flex-basis:38px!important;width:38px!important;height:38px!important;font-size:16px!important}
+  nav{width:calc(100% - 24px);height:56px}
+  nav button{min-height:42px;font-size:8.5px}
+  nav button .icon{font-size:15px}
+}
