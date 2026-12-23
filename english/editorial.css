@@ -128,3 +128,30 @@ header,.container,nav{position:relative;z-index:1}
   nav button{min-height:42px;font-size:8.5px}
   nav button .icon{font-size:15px}
 }
+
+/* Use the same flat bottom navigation language as Lichca on mobile. */
+@media(max-width:760px){
+  nav{
+    left:0;right:0;bottom:0!important;width:auto!important;height:calc(59px + env(safe-area-inset-bottom,0px));
+    transform:none!important;padding:6px 12px env(safe-area-inset-bottom,0px);
+    gap:0;border:0;border-top:1px solid var(--line);border-radius:0;
+    background:rgba(245,244,240,.96);box-shadow:0 -8px 26px rgba(0,0,0,.065);
+    backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)
+  }
+  nav button{
+    flex:1 1 0;min-width:0;min-height:46px;height:46px;padding:0 2px;
+    border:0;border-bottom:2px solid transparent;border-radius:0;
+    background:transparent!important;color:var(--muted);font-size:10px;font-weight:600;
+    box-shadow:none!important;text-shadow:none;transform:none!important
+  }
+  nav button .icon{font-size:18px;margin-bottom:2px;filter:grayscale(1) opacity(.65)}
+  nav button.active{color:var(--ink);border-bottom-color:var(--ink);background:transparent!important;box-shadow:none!important}
+  nav button.active .icon{filter:grayscale(1) opacity(.9);transform:none}
+  .container{padding-bottom:78px}
+}
+@media(max-width:390px){
+  nav{padding-left:8px;padding-right:8px}
+  nav button{font-size:9px}
+  nav button .icon{font-size:17px}
+  .container{padding-bottom:78px}
+}
