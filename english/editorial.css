@@ -175,3 +175,9 @@ header,.container,nav{position:relative;z-index:1}
   .phonetic-badge{font-size:8.5px;padding:4px 6px}
   .speak-btn{flex-basis:38px!important;width:38px!important;height:38px!important;font-size:16px!important}
 }
+
+/* Keep the mobile navigation anchored like Lichca. */
+@media(max-width:760px){
+  nav{position:fixed!important;z-index:100!important;top:auto!important;transform:none!important;animation:none!important}
+  nav button,nav button:hover,nav button:active{transition:none!important;transform:none!important}
+}
