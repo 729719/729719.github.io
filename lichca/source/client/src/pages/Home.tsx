@@ -100,6 +100,7 @@ export default function Home() {
   const [pdfError, setPdfError] = useState("");
   const [pdfReading, setPdfReading] = useState(false);
   const appShellRef = useRef<HTMLDivElement>(null);
+  const audioContextRef = useRef<AudioContext | null>(null);
   const days = useMemo(() => dayList(periodStart), [periodStart]);
   const employee = useMemo(() => roster.find(p => p.eid === signedIn), [roster, signedIn]);
   const dateIndex = Math.max(0, days.findIndex(d => toIso(d) === selectedDate));
@@ -111,6 +112,30 @@ export default function Home() {
     localStorage.setItem("ca-theme", darkMode ? "dark" : "light");
   }, [darkMode]);
   const toggleTheme = () => setDarkMode(value => !value);
+  const playSound = (kind: "tap" | "shift") => {
+    if (localStorage.getItem("ca-sound") === "off") return;
+    const AudioContextConstructor = window.AudioContext || (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioContextConstructor) return;
+    const context = audioContextRef.current ?? new AudioContextConstructor();
+    audioContextRef.current = context;
+    if (context.state === "suspended") void context.resume();
+    const now = context.currentTime;
+    const tones = kind === "shift" ? [{ frequency: 520, delay: 0, duration: 0.055 }, { frequency: 780, delay: 0.045, duration: 0.075 }] : [{ frequency: 660, delay: 0, duration: 0.045 }];
+    tones.forEach(({ frequency, delay, duration }) => {
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+      oscillator.type = kind === "shift" ? "sine" : "triangle";
+      oscillator.frequency.setValueAtTime(frequency, now + delay);
+      gain.gain.setValueAtTime(0.0001, now + delay);
+      gain.gain.exponentialRampToValueAtTime(kind === "shift" ? 0.045 : 0.028, now + delay + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + delay + duration);
+      oscillator.connect(gain);
+      gain.connect(context.destination);
+      oscillator.start(now + delay);
+      oscillator.stop(now + delay + duration + 0.01);
+    });
+  };
+
 
   useEffect(() => { if (!viewingNextPeriod) currentPeriodStartRef.current = periodStart; }, [periodStart, viewingNextPeriod]);
   useEffect(() => {
@@ -131,6 +156,15 @@ export default function Home() {
       window.removeEventListener("resize", updateScrollProgress);
       if (frame) window.cancelAnimationFrame(frame);
     };
+  }, []);
+
+  useEffect(() => {
+    const handleButtonSound = (event: MouseEvent) => {
+      const target = event.target instanceof Element ? event.target.closest("button") : null;
+      if (target && !target.hasAttribute("data-silent")) playSound("tap");
+    };
+    document.addEventListener("click", handleButtonSound, true);
+    return () => document.removeEventListener("click", handleButtonSound, true);
   }, []);
 
   useEffect(() => {
@@ -294,7 +328,7 @@ export default function Home() {
 
   const markDirty = () => { editRevision.current += 1; setEditVersion(editRevision.current); setDirty(true); };
   const changePeriod = (value: string) => { const start = new Date(`${value}T12:00:00`); if (!value || Number.isNaN(start.getTime()) || start.getDate() !== 21) { window.alert("Ngày bắt đầu kỳ phải là ngày 21."); return; } const nextDays = dayList(value); if (!window.confirm(`Chuyển sang kỳ ${periodLabel(nextDays)}? Số ngày thay đổi từ ${days.length} thành ${nextDays.length}; các ô thừa sẽ được cắt hoặc để trống.`)) return; setPeriodStart(value); setRoster(current => current.map(p => ({ ...p, shifts: Array.from({ length: nextDays.length }, (_, i) => p.shifts[i] || "") }))); setSelectedDate(value); markDirty(); };
-  const updateShift = (eid: string, index: number, value: string) => { setRoster(current => current.map(p => p.eid === eid ? { ...p, shifts: p.shifts.map((s, i) => i === index ? value : s) } : p)); markDirty(); };
+  const updateShift = (eid: string, index: number, value: string) => { setRoster(current => current.map(p => p.eid === eid ? { ...p, shifts: p.shifts.map((s, i) => i === index ? value : s) } : p)); playSound("shift"); markDirty(); };
   const matching = useMemo(() => roster.filter(p => (department === "Tất cả bộ phận" || p.department === department) && (shiftFilter === "Tất cả ca chính" || p.shifts[dateIndex] === shiftFilter) && (!search || `${displayName(p.name)} ${p.eid}`.toLowerCase().includes(search.toLowerCase()))), [roster, department, shiftFilter, dateIndex, search]);
   const onDutyMatching = useMemo(() => matching.filter(p => /^\d{4}_\d+$/.test(p.shifts[dateIndex] || "")), [matching, dateIndex]);
   const onDuty = useMemo(() => roster.filter(p => /^\d{4}_\d+$/.test(p.shifts[dateIndex] || "")), [roster, dateIndex]);
