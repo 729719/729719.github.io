@@ -67,3 +67,17 @@ header,.container,nav{position:relative;z-index:1}
   nav{width:calc(100% - 20px);height:72px}
   nav button{font-size:10px}.container{padding-bottom:108px}
 }
+
+/* Final mobile dock polish: compact, readable and closer to the bottom edge. */
+@media(max-width:700px){
+  .container{padding-bottom:96px}
+  nav{bottom:calc(env(safe-area-inset-bottom,0px) + 3px);width:calc(100% - 40px);height:64px;padding:4px;border-radius:34px}
+  nav button{min-height:48px;padding:3px 1px;font-size:10px;line-height:1;border-radius:28px}
+  nav button .icon{font-size:18px;line-height:1;margin-bottom:1px}
+}
+@media(max-width:390px){
+  .container{padding-bottom:92px}
+  nav{bottom:calc(env(safe-area-inset-bottom,0px) + 2px);width:calc(100% - 28px);height:60px;padding:3px;border-radius:32px}
+  nav button{min-height:46px;font-size:9px}
+  nav button .icon{font-size:17px}
+}
