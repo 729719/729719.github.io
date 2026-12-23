@@ -35,3 +35,9 @@ body::after{opacity:.32}
 .container{position:relative}
 .container::before{content:"";position:absolute;left:0;right:0;top:12px;height:1px;background:var(--ink);opacity:.18}
 @media(max-width:700px){body{background-size:145% auto;background-position:center bottom}.container::before{top:6px}}
+
+/* Keep the landscape as a real footer scene behind the content frame. */
+body{background-image:none}
+body::after{content:"";position:absolute;left:0;right:0;top:auto;bottom:0;height:430px;z-index:0;opacity:.82;filter:none;animation:none;background:linear-gradient(180deg,rgba(243,242,238,0) 0%,rgba(243,242,238,.08) 20%,rgba(243,242,238,.28) 100%),url('/assets/reference-watercolor-footer.jpg') center bottom/cover no-repeat}
+header,.container,nav{position:relative;z-index:1}
+@media(max-width:700px){body::after{height:350px}}
